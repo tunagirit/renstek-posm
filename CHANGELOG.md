@@ -1,6 +1,13 @@
 # Değişiklik Günlüğü
 
-## [1.0.1] – 2026-12-14
+## [1.0.2] – 2026-12-14
+
+### Eklenenler
+- **Çeşit seçimi:** çeşidi seçilmesi gereken ürünlerde (ör. dondurma aroması, Türk kahvesi şekeri) ekranın ortasında, arkası bulanık bir seçim penceresi açılır; seçim zorunludur, çok çeşitli ürünlerde üst sınır vardır
+- **Malzeme çıkarma:** hamburger gibi ürünler yine tek dokunuşla eklenir (pencere açılmaz). Ürüne dokununca açılan sayfada **Not**'un yanında **Malzemeler** seçeneği vardır; dokunulan malzeme çıkarılır ve mutfağa “Soğansız, turşusuz” olarak gider. Birden fazla adet varsa yalnızca birine ya da hepsine uygulanabilir
+- Siparişte, ara hesapta ve kasadaki adisyonda çeşit ve çıkarılan malzemeler görünür
+
+ – 2026-12-14
 
 ### Eklenenler
 - **Uygulama olarak yükleme (PWA):** Android'de Chrome ile **Telefona yükle** düğmesi (Masalar ekranındaki şerit ve Profil), iPhone'da Safari → Paylaş → **Ana Ekrana Ekle**; ana ekrandan tam ekran açılır

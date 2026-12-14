@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.0.0-455a64?style=for-the-badge" alt="v1.0.0">
+  <img src="https://img.shields.io/badge/version-v1.0.2-455a64?style=for-the-badge" alt="v1.0.2">
 </p>
 
 <p align="center">
@@ -25,6 +25,9 @@
   <img src="docs/urun-ekle.png" width="24%" alt="Add items">
   <img src="docs/siparis.png" width="24%" alt="Order">
   <img src="docs/giris.png" width="24%" alt="Login">
+  <br>
+  <img src="docs/cesit.png" width="24%" alt="Çeşit seçimi">
+  <img src="docs/malzeme.png" width="24%" alt="Malzeme çıkarma">
 </p>
 
 ---
@@ -44,6 +47,7 @@ Demo PIN: **1234**. Data stays in your own browser.
 | 🔐 **Login** | Pick the waiter, enter a 4-digit PIN. |
 | 🪑 **Tables** | Restaurant, Lobby Bar, Pool Bar and Room Service; areas, “my tables”, open amount and time seated. |
 | ➕ **Ordering** | Category chips, search, one-tap +/−, quick kitchen notes (rare, no onion, no ice…). |
+| 🍦 **Options** | Required choices (ice-cream flavours, coffee sugar) in a centred pop-up; tap a line → **Ingredients** to remove items (“no onion”). |
 | 🍳 **Kitchen** | New items stay pending until sent; sent items are marked. |
 | 🔔 **Bill** | Show the pre-bill to the guest and send a bill request to the till. |
 | 🔁 **Table actions** | Covers, move table, take over a colleague's table. |
@@ -75,6 +79,7 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 | 🔐 **Giriş** | Garsonu seç, 4 haneli PIN gir. |
 | 🪑 **Masalar** | Restoran, Lobi Bar, Havuz Bar ve Oda servisi; alanlar, “benim masalarım”, açık tutar ve oturma süresi. |
 | ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). |
+| 🍦 **Seçenekler** | Zorunlu çeşit seçimi (dondurma aroması, kahve şekeri) ekranın ortasında açılır; satıra dokun → **Malzemeler** ile malzeme çıkar (“soğansız”). |
 | 🍳 **Mutfak** | Yeni ürünler gönderilene kadar bekler; gönderilenler işaretlenir. |
 | 🔔 **Hesap** | Misafire ara hesabı göster, kasaya hesap isteği gönder. |
 | 🔁 **Masa işlemleri** | Kişi sayısı, masa taşıma, başka garsonun masasını devralma. |
