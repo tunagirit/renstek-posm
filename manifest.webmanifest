@@ -1,13 +1,64 @@
 {
+ "id": "renstek-posm",
  "name": "Renstek POSM",
  "short_name": "POSM",
+ "description": "Garson uygulaması — siparişi masada telefondan alın, mutfağa ve kasaya anında gitsin.",
+ "lang": "tr",
+ "dir": "ltr",
  "start_url": "./",
+ "scope": "./",
  "display": "standalone",
+ "orientation": "portrait",
  "background_color": "#f7f8fa",
  "theme_color": "#F26B1F",
+ "categories": [
+  "business",
+  "food"
+ ],
  "icons": [
-  { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml" },
-  { "src": "assets/icon-180.png", "sizes": "180x180", "type": "image/png" },
-  { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "docs/masalar.png",
+   "sizes": "780x1328",
+   "form_factor": "narrow",
+   "type": "image/png"
+  },
+  {
+   "src": "docs/urun-ekle.png",
+   "sizes": "780x1328",
+   "form_factor": "narrow",
+   "type": "image/png"
+  },
+  {
+   "src": "docs/siparis.png",
+   "sizes": "780x1328",
+   "form_factor": "narrow",
+   "type": "image/png"
+  }
  ]
 }
