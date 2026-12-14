@@ -52,6 +52,9 @@ Demo PIN: **1234**. Data stays in your own browser.
 ### ▶️ Live demo
 **https://tunagirit.github.io/renstek-posm/** — best on a phone; on a desktop it opens in a phone-sized frame.
 
+### 🖥️ Local server
+Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a Raspberry Pi and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
+
 ---
 
 <a id="türkçe"></a>
@@ -78,6 +81,9 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 - Sunucu ile cihazlar arası gerçek zamanlı eşitleme
 - Ana ekrana eklenebilir uygulama (PWA) ve çevrimdışı çalışma
 - Mutfaktan “hazır” bildirimi
+
+### 🖥️ Yerel sunucu
+**[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı bir Raspberry Pi'ye kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.
 
 ### ▶️ Canlı demo
 **https://tunagirit.github.io/renstek-posm/** — en iyi telefonda; bilgisayarda telefon boyutunda bir çerçevede açılır.

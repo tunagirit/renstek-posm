@@ -5,6 +5,7 @@
 İlk sürüm.
 
 ### Eklenenler
+- **Renstek Server ile yerel ağda çalışma:** [Renstek Server](https://github.com/tunagirit/renstek-server) (ör. Raspberry Pi) üzerinden açıldığında veriler sunucuda saklanır ve cihazlar arasında anında eşitlenir; bağlantı koparsa değişiklikler cihazda bekler
 - PIN ile garson girişi
 - Satış noktası ve alana göre masa listesi, “benim masalarım” filtresi
 - Masa açma, kişi sayısı, tek dokunuşla ürün ekleme, kategori ve arama
