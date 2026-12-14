@@ -439,7 +439,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -628,7 +628,7 @@ function loginView() {
 function tablesView() {
   const o = outlet(UI.outlet);
   const head = `<header class="top"><div class="tt"><h1>Masalar</h1><div class="sub">${esc(UI.user)} · ${hm(Date.now())}</div></div><button class="ibtn" data-a="reload" title="Yenile">${ic('clock')}</button></header>`;
-  const inst = localStorage.getItem('renstek-posm-nopwa') ? '' : `<div class="pwa-btn pwabar">${ic('install')}<span class="t"><b>POSM'yi telefona yükle</b><span>Uygulama gibi tam ekran açılır</span></span><button class="btn btn-filled btn-sm" data-pwa>Yükle</button><button class="ibtn" data-a="noPwa" title="Kapat">${ic('x', 's')}</button></div>`;
+  const inst = localStorage.getItem('renstek-posm-nopwa') ? '' : `<div class="pwa-btn pwabar">${ic('install')}<span class="t"><b>POSM'yi telefona yükle</b><span>Uygulama gibi tam ekran açılır</span></span><button class="btn btn-filled btn-sm" data-pwa-install>Yükle</button><button class="ibtn" data-a="noPwa" title="Kapat">${ic('x', 's')}</button></div>`;
   const seg = inst + `<div class="seg" style="margin-bottom:12px">${OUTLETS.map(x => `<button class="${x.id === UI.outlet ? 'on' : ''}" data-a="outlet" data-o="${x.id}">${x.n}</button>`).join('')}</div>`;
   if (!o.areas.length) {
     const rs = Object.entries(S.open).filter(([, c]) => c.outlet === 'rs');
@@ -665,7 +665,7 @@ function profileView() {
     <div class="body"><div class="opt" style="cursor:default"><span class="nb">${UI.user.split(' ').map(x => x[0]).join('')}</span><span class="t"><b>${esc(UI.user)}</b><span>Servis personeli</span></span></div>
     <div class="sect">Ayarlar</div>
     <div class="acts" style="display:flex;flex-direction:column;gap:8px">
-      <button class="opt pwa-btn" data-pwa>${ic('install')}<span class="t"><b>Telefona yükle</b><span>Ana ekrandan tek dokunuşla, tam ekran açılır</span></span></button>
+      <button class="opt pwa-btn" data-pwa-install>${ic('install')}<span class="t"><b>Telefona yükle</b><span>Ana ekrandan tek dokunuşla, tam ekran açılır</span></span></button>
       <button class="opt" data-a="theme">${ic('moon')}<span class="t"><b>Koyu tema</b><span>${UI.theme === 'dark' ? 'Açık' : 'Kapalı'}</span></span></button>
       <div class="opt" style="cursor:default">${ic('bed')}<span class="t"><b>Renstek PMS</b><span>${ih.live ? ih.list.length + ' konaklayan misafir · bağlı' : 'Bağlı değil · demo misafirler'}</span></span></div>
       <a class="opt" href="../renstek-pos/" style="text-decoration:none;color:inherit">${ic('receipt')}<span class="t"><b>Renstek POS kasası</b><span>Ödemeler kasada alınır</span></span></a>

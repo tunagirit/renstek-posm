@@ -1,6 +1,6 @@
 /* Renstek POSM — uygulama olarak yükleme (PWA)
    Kurulabildiğinde <html data-pwa="can"> olur; iPhone/iPad'de "ios", yüklü açıldığında "installed".
-   data-pwa özniteliği taşıyan her düğme yükleme penceresini açar. */
+   data-pwa-install özniteliği taşıyan düğmeler (yalnızca onlar) yükleme penceresini açar. */
 (function () {
   var root = document.documentElement, deferred = null;
   var standalone = function () { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
@@ -10,7 +10,7 @@
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; set('can'); });
   addEventListener('appinstalled', function () { deferred = null; set('installed'); });
   document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-pwa]'); if (!b) return;
+    var b = e.target.closest && e.target.closest('[data-pwa-install]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     if (deferred) {
       var d = deferred; deferred = null; d.prompt();
