@@ -1,8 +1,8 @@
-/* renstek-posm service worker — v1.0.2
-   Sayfa her açılışta önce ağdan alınır (güncellemeler hemen gelir); bağlantı yoksa önbellekteki sürüm açılır.
+/* renstek-posm service worker — v1.0.4
+   Sayfa ve dosyalar her açılışta önce ağdan alınır (güncellemeler hemen gelir); bağlantı yoksa önbellekteki sürüm açılır.
    /api/ istekleri (Renstek Server eşitlemesi) asla önbelleğe alınmaz. */
-const CACHE = 'renstek-posm-1.0.3';
-const CORE = ['./', 'pwa.js', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
+const CACHE = 'renstek-posm-1.0.4';
+const CORE = ['./', 'pwa.js?v=2', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -25,12 +25,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (same || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
-    e.respondWith(caches.match(r).then(hit => {
-      const net = fetch(r).then(res => {
-        if (res.ok || res.type === 'opaque') { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
-    }));
+    // önce ağ: güncel dosyalar hemen gelir; bağlantı yoksa önbellek
+    e.respondWith(fetch(r).then(res => {
+      if (res.ok || res.type === 'opaque') { const c = res.clone(); caches.open(CACHE).then(x => x.put(r, c)); }
+      return res;
+    }).catch(() => caches.match(r)));
   }
 });

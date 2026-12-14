@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [1.0.4] – 2026-12-14
+
+### Düzeltilenler
+- **Yükleme penceresi düzeltmesi artık hemen geçerli:** önceki sürümde düzeltilen “her tıklamada yükleme penceresi açılması” sorunu, tarayıcının önbelleğindeki eski dosya yüzünden bazı bilgisayarlarda sürmeye devam ediyordu. Uygulama dosyaları artık her açılışta önce ağdan alınır (bağlantı yoksa önbellekten), güncellemeler ilk açılışta gelir
+
 ## [1.0.3] – 2026-12-14
 
 ### Değişenler
