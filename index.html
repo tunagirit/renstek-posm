@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>Renstek POSM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* ============ Renstek design tokens — corporate (PMS / POS ile ortak) ============ */
+:root{
+  --brand:#F26B1F; --primary:#e05a0c; --on-primary:#fff; --primary-container:#fff0e6; --on-primary-container:#8a3305;
+  --success:#15803d; --success-container:#e8f6ed; --on-success-container:#14532d;
+  --amber:#a16207; --amber-container:#fdf7e1; --on-amber-container:#713f12;
+  --error:#c62828; --error-container:#fdecec; --on-error-container:#8e1b1b;
+  --surface:#f7f8fa; --s-low:#ffffff; --s:#f3f5f8; --s-high:#eef1f5; --s-highest:#e6eaf0;
+  --on-surface:#111827; --on-surface-v:#5b6472; --outline:#c5ccd6; --outline-v:#e3e7ed;
+  --inverse:#111827; --on-inverse:#f3f5f8; --scrim:rgba(17,24,39,.42);
+  --shadow:0 1px 2px rgba(17,24,39,.06),0 4px 16px rgba(17,24,39,.06);
+  --border:1px solid var(--outline-v); --r:10px; --ease:cubic-bezier(.2,0,0,1);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --brand:#F26B1F; --primary:#ff8a3d; --on-primary:#241002; --primary-container:#3a1f0e; --on-primary-container:#ffd3b5;
+  --success:#4ade80; --success-container:#12291c; --on-success-container:#bbf0cd;
+  --amber:#e0b84a; --amber-container:#29230f; --on-amber-container:#f3dc95;
+  --error:#f37a7a; --error-container:#311616; --on-error-container:#fbcaca;
+  --surface:#0d1117; --s-low:#141a22; --s:#171e27; --s-high:#1c2430; --s-highest:#242d3a;
+  --on-surface:#e6e9ef; --on-surface-v:#97a0ae; --outline:#3a4452; --outline-v:#242c38;
+  --inverse:#e6e9ef; --on-inverse:#111827; --scrim:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--s-high)}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--on-surface);font-size:15px;line-height:1.45;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block;vertical-align:middle}
+.ic.s{width:17px;height:17px}.ic.xs{width:14px;height:14px}
+.muted{color:var(--on-surface-v)}
+.num{font-variant-numeric:tabular-nums}
+.spacer{flex:1}
+
+/* phone frame: tam ekran telefonda, ortalanmış çerçeve masaüstünde */
+.phone{position:relative;max-width:480px;height:100%;margin:0 auto;background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:560px){.phone{height:min(900px,calc(100% - 40px));margin-top:20px;border-radius:22px;border:1px solid var(--outline);box-shadow:0 20px 60px rgba(17,24,39,.15)}}
+.top{padding:calc(var(--sat) + 12px) 16px 12px;background:var(--s-low);border-bottom:var(--border);display:flex;align-items:center;gap:10px;min-height:60px}
+.top h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;line-height:1.2}
+.top .sub{font-size:12.5px;color:var(--on-surface-v)}
+.top .tt{flex:1;min-width:0}
+.body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 20px}
+.tabs{display:flex;background:var(--s-low);border-top:var(--border);padding:6px 6px calc(var(--sab) + 6px)}
+.tab{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:8px;font-size:11px;font-weight:500;color:var(--on-surface-v);cursor:pointer;position:relative}
+.tab.on{color:var(--primary);font-weight:600}
+.tab .bd{position:absolute;top:2px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:var(--error);color:#fff;font-size:10.5px;font-weight:600;display:grid;place-items:center;padding:0 4px}
+
+.btn{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 16px;border-radius:var(--r);font-weight:600;font-size:15px;white-space:nowrap;transition:filter .1s,background .1s}
+.btn:active{filter:brightness(.94)}
+.btn-filled{background:var(--primary);color:var(--on-primary)}
+.btn-tonal{background:var(--s-low);color:var(--on-surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.btn-ok{background:var(--success);color:#fff}
+:root[data-theme="dark"] .btn-ok{color:#06210f}
+.btn-err{background:var(--s-low);color:var(--error);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--error) 40%,var(--outline))}
+.btn-amb{background:var(--amber-container);color:var(--on-amber-container)}
+.btn-sm{height:34px;padding:0 12px;font-size:13.5px;border-radius:8px}
+.btn-block{width:100%}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.ibtn{width:40px;height:40px;border-radius:var(--r);border:0;background:transparent;color:var(--on-surface);cursor:pointer;display:inline-grid;place-items:center;flex:none}
+.ibtn:active{background:var(--s-high)}
+.tag{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:5px;font-size:12px;font-weight:550;white-space:nowrap}
+.t-pri{background:var(--primary-container);color:var(--on-primary-container)}
+.t-ok{background:var(--success-container);color:var(--on-success-container)}
+.t-amb{background:var(--amber-container);color:var(--on-amber-container)}
+.t-mute{background:var(--s-high);color:var(--on-surface-v)}
+.seg{display:flex;border-radius:var(--r);background:var(--s-highest);padding:3px;gap:2px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1;border:0;background:transparent;padding:0 10px;height:34px;border-radius:7px;cursor:pointer;font-weight:500;font-size:13.5px;color:var(--on-surface-v);white-space:nowrap}
+.seg button.on{background:var(--s-low);color:var(--on-surface);box-shadow:0 1px 2px rgba(17,24,39,.12);font-weight:600}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--outline);background:var(--s-low);font-size:13.5px;font-weight:500;color:var(--on-surface-v);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex:none}
+.chip.on{background:var(--inverse);color:var(--on-inverse);border-color:var(--inverse)}
+.chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.search{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:var(--r);background:var(--s-low);border:1px solid var(--outline);color:var(--on-surface-v)}
+.search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent)}
+.search input{border:0;outline:0;background:transparent;flex:1;min-width:0;font-size:16px;color:var(--on-surface)}
+.sect{font-size:12px;font-weight:600;color:var(--on-surface-v);text-transform:uppercase;letter-spacing:.05em;margin:18px 2px 8px;display:flex;align-items:center;gap:8px}
+.sect:first-child{margin-top:4px}
+.empty{padding:26px 16px;border-radius:var(--r);border:1px dashed var(--outline);text-align:center;color:var(--on-surface-v);font-size:14px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.stat div{background:var(--s-low);border:var(--border);border-radius:var(--r);padding:10px 12px}
+.stat b{display:block;font-size:19px;font-weight:650;letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--on-surface-v)}
+
+/* tables */
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tc{position:relative;border:var(--border);border-radius:var(--r);background:var(--s);padding:10px 10px 9px 13px;min-height:86px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.tc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r) 0 0 var(--r);background:var(--tc,transparent)}
+.tc b{font-size:17px;font-weight:650}
+.tc span{font-size:12px;color:var(--on-surface-v)}
+.tc .amt{margin-top:auto;font-weight:600;font-size:13.5px;color:var(--on-surface)}
+.tc .me{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.tc.open{background:var(--s-low);--tc:var(--primary)}
+.tc.bill{background:var(--amber-container);--tc:var(--amber)}
+.tc.other{background:var(--s-low);--tc:var(--on-surface-v)}
+
+/* order */
+.lines{background:var(--s-low);border:var(--border);border-radius:var(--r);overflow:hidden}
+.ln{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.ln + .ln{border-top:var(--border)}
+.ln .q{min-width:28px;height:28px;border-radius:7px;background:var(--s-high);display:grid;place-items:center;font-weight:650;font-size:14px}
+.ln.new .q{background:var(--primary);color:var(--on-primary)}
+.ln .t{flex:1;min-width:0}
+.ln .t b{display:block;font-weight:550;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .t span{display:block;font-size:12px;color:var(--on-surface-v)}
+.ln .t span i{color:var(--amber);font-style:normal}
+.ln .a{font-weight:600;font-size:14px}
+.sumrow{display:flex;justify-content:space-between;align-items:baseline;padding:12px 4px 0}
+.sumrow b{font-size:22px;font-weight:650;letter-spacing:-.02em}
+.bar{padding:10px 14px calc(var(--sab) + 10px);background:var(--s-low);border-top:var(--border);display:flex;gap:8px}
+.bar .btn{flex:1}
+
+/* product picker */
+.plist{display:flex;flex-direction:column;background:var(--s-low);border:var(--border);border-radius:var(--r);overflow:hidden}
+.pi{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;position:relative;min-height:58px}
+.pi + .pi{border-top:var(--border)}
+.pi::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 2px 2px 0;background:var(--pc)}
+.pi .t{flex:1;min-width:0;cursor:pointer}
+.pi .t b{display:block;font-weight:550;font-size:14.5px}
+.pi .t span{font-size:13px;color:var(--on-surface-v)}
+.pi.off{opacity:.45}
+.step{display:flex;align-items:center;gap:2px}
+.step button{width:38px;height:38px;border-radius:9px;border:1px solid var(--outline);background:var(--s-low);font-size:19px;cursor:pointer;display:grid;place-items:center;color:var(--on-surface)}
+.step button.add{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.step span{min-width:30px;text-align:center;font-weight:650;font-size:16px}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:var(--scrim);display:none;z-index:50;align-items:flex-end}
+.scrim.open{display:flex;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-height:88%;overflow:auto;background:var(--s-low);border-radius:16px 16px 0 0;padding:8px 16px calc(var(--sab) + 16px);animation:up .22s var(--ease)}
+@keyframes up{from{transform:translateY(30px);opacity:.5}}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:var(--outline);margin:0 auto 12px}
+.sheet h2{margin:0 0 4px;font-size:18px;font-weight:650}
+.sheet .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.opt{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r);border:var(--border);background:var(--s-low);cursor:pointer;text-align:left;width:100%;font-size:15px}
+.opt:active{background:var(--s)}
+.opt .ic{color:var(--on-surface-v)}
+.opt.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:var(--primary-container)}
+.opt .nb{width:46px;height:34px;border-radius:7px;background:var(--s-high);display:grid;place-items:center;font-weight:650;font-size:14px;flex:none}
+.opt .t{flex:1;min-width:0}.opt .t b{display:block;font-weight:550}.opt .t span{font-size:12.5px;color:var(--on-surface-v)}
+textarea.note{width:100%;min-height:80px;border:1px solid var(--outline);border-radius:var(--r);padding:10px 12px;background:var(--s-low);font-size:16px;resize:none;outline:none}
+textarea.note:focus{border-color:var(--primary)}
+.qnotes{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.nums button{height:48px;border-radius:var(--r);border:1px solid var(--outline);background:var(--s-low);font-size:17px;font-weight:600;cursor:pointer}
+.nums button.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.billbox{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:13px;background:var(--surface);border:var(--border);border-radius:var(--r);padding:14px 16px;line-height:1.6;margin-top:10px}
+.billbox .r2{display:flex;justify-content:space-between;gap:12px}
+.billbox hr{border:0;border-top:1px dashed var(--outline);margin:8px 0}
+
+/* login */
+.login{flex:1;display:flex;flex-direction:column;padding:calc(var(--sat) + 40px) 20px calc(var(--sab) + 20px);overflow:auto}
+.login .logo{width:48px;height:48px;border-radius:11px;display:block;margin-bottom:16px}
+.login h1{margin:0;font-size:24px;font-weight:650;letter-spacing:-.02em}
+.login p{margin:4px 0 22px;color:var(--on-surface-v)}
+.pin{display:flex;gap:10px;justify-content:center;margin:18px 0 4px}
+.pin i{width:14px;height:14px;border-radius:50%;border:2px solid var(--outline)}
+.pin i.f{background:var(--primary);border-color:var(--primary)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.pad button{height:58px;border-radius:12px;border:1px solid var(--outline-v);background:var(--s-low);font-size:22px;font-weight:550;cursor:pointer}
+.pad button:active{background:var(--s-high)}
+
+.snack{position:absolute;left:14px;right:14px;bottom:calc(var(--sab) + 84px);transform:translateY(160%);opacity:0;background:var(--inverse);color:var(--on-inverse);padding:12px 14px;border-radius:var(--r);z-index:70;transition:transform .22s var(--ease),opacity .22s;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.snack.show{transform:none;opacity:1}
+
+.wm{font-weight:650;letter-spacing:-.035em;text-transform:lowercase}
+.wm span{color:var(--brand)}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div id="view" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>
+  <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+  <div class="snack" id="snack"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-table" viewBox="0 0 24 24"><path d="M3 7h18M5 7v13M19 7v13M3 4h18v3H3zM8 12h8"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21zM9 8h6M9 12h6M9 16h4"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></symbol>
+<symbol id="i-chef" viewBox="0 0 24 24"><path d="M6 13.9A4 4 0 0 1 7 6a5 5 0 0 1 10 0 4 4 0 0 1 1 7.9V21H6zM6 17h12"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 16V4M3 8l4-4 4 4M17 8v12M21 16l-4 4-4-4"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 18v-5a3 3 0 0 0-3-3h-7v4M7 12.5a1.5 1.5 0 1 0 0-.01"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 2h10v20H7zM11 18h2"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+</defs></svg>
+
+<script>
+'use strict';
+/* =========================================================
+   Renstek POSM — garson / servis personeli mobil sipariş
+   Renstek POS ile aynı veriyi (renstek-pos-v1) kullanır:
+   telefondan açılan masa ve gönderilen siparişler POS
+   kasasında anında görünür; ödeme kasada alınır.
+   ========================================================= */
+const VERSION = '1.0.0';
+const KEY = 'renstek-pos-v1';
+const PMS_KEY = 'renstek-pms-v1';
+const USER_KEY = 'renstek-posm-user';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (n, c = '') => `<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+const money = v => '₺' + (Math.round(v * 100) / 100).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const money2 = v => '₺' + v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const r2 = v => Math.round(v * 100) / 100;
+const pad = n => String(n).padStart(2, '0');
+const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const mins = t => Math.max(0, Math.round((Date.now() - t) / 6e4));
+const dur = t => { const m = mins(t); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
+
+/* ---------- ortak: Renstek POS ile aynı menü, demo veri ve hesap ---------- */
+const OUTLETS = [
+  { id: 'rest', n: 'Restoran', areas: [['Salon', 'S', 12, 4], ['Teras', 'T', 8, 4]] },
+  { id: 'lobby', n: 'Lobi Bar', areas: [['Lobi', 'L', 10, 2]] },
+  { id: 'pool', n: 'Havuz Bar', areas: [['Havuz başı', 'H', 10, 4]] },
+  { id: 'rs', n: 'Oda servisi', areas: [] }
+];
+const CATS = [
+  { id: 'kah', n: 'Kahvaltı', c: '#d97706', vat: 10 },
+  { id: 'bas', n: 'Başlangıç', c: '#16a34a', vat: 10 },
+  { id: 'ana', n: 'Ana yemek', c: '#2563eb', vat: 10 },
+  { id: 'tat', n: 'Tatlı', c: '#db2777', vat: 10 },
+  { id: 'sic', n: 'Sıcak içecek', c: '#92400e', vat: 10 },
+  { id: 'sog', n: 'Soğuk içecek', c: '#0891b2', vat: 20 },
+  { id: 'kok', n: 'Kokteyl', c: '#7c3aed', vat: 20 },
+  { id: 'alk', n: 'Bira & şarap', c: '#b91c1c', vat: 20 }
+];
+const PRODS = [
+  ['kah', 'Serpme kahvaltı (2 kişilik)', 1450], ['kah', 'Menemen', 340], ['kah', 'Omlet', 320], ['kah', 'Sucuklu yumurta', 390], ['kah', 'Simit tabağı', 260],
+  ['bas', 'Mercimek çorbası', 260], ['bas', 'Humus', 290], ['bas', 'Sezar salata', 480], ['bas', 'Patates kızartması', 240], ['bas', 'Paçanga böreği', 360], ['bas', 'Meze tabağı', 620],
+  ['ana', 'Izgara köfte', 680], ['ana', 'Club sandviç', 520], ['ana', 'Cheeseburger', 640], ['ana', 'Tavuk şiş', 590], ['ana', 'Levrek ızgara', 890], ['ana', 'Kuzu tandır', 1150], ['ana', 'Penne arrabbiata', 470], ['ana', 'Margherita pizza', 520], ['ana', 'Dana bonfile', 1390],
+  ['tat', 'Künefe', 380], ['tat', 'Fırın sütlaç', 240], ['tat', 'Cheesecake', 320], ['tat', 'Dondurma (3 top)', 210], ['tat', 'Baklava (4 dilim)', 420],
+  ['sic', 'Çay', 70], ['sic', 'Türk kahvesi', 160], ['sic', 'Americano', 180], ['sic', 'Cappuccino', 210], ['sic', 'Latte', 220], ['sic', 'Sıcak çikolata', 230],
+  ['sog', 'Su (50 cl)', 60], ['sog', 'Maden suyu', 80], ['sog', 'Kola', 140], ['sog', 'Ayran', 90], ['sog', 'Taze portakal suyu', 240], ['sog', 'Limonata', 190], ['sog', 'Ice latte', 230],
+  ['kok', 'Mojito', 620], ['kok', 'Aperol Spritz', 680], ['kok', 'Margarita', 650], ['kok', 'Piña colada', 640], ['kok', 'Gin tonik', 590], ['kok', 'Alkolsüz mojito', 340],
+  ['alk', 'Fıçı bira (50 cl)', 260], ['alk', 'Şişe bira', 240], ['alk', 'Kadeh kırmızı şarap', 420], ['alk', 'Kadeh beyaz şarap', 410], ['alk', 'Rakı (tek)', 380], ['alk', 'Şişe şarap', 1650]
+];
+const STAFF = ['Mert Aydın', 'Selin Kaya', 'Burak Demir', 'Elif Şahin', 'Can Yıldız'];
+const NAMES = ['Ayşe Polat', 'Hans Weber', 'Laura Rossi', 'Oliver Smith', 'Marie Dubois', 'Kerem Doğan', 'Zeynep Çelik', 'Anna Schmidt', 'Burak Demir', 'Olga Ivanova'];
+
+function seed() {
+  let x = 20261214; const R = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = a => a[Math.floor(R() * a.length)];
+  const s = { v: VERSION, seq: 1001, outlet: 'rest', staff: STAFF[0], theme: 'light', service: 0, cats: CATS.map(c => ({ ...c })), tables: [], open: {}, checks: [], shift: Date.now() - 9 * 36e5 };
+  s.prods = PRODS.map((p, i) => ({ id: 'p' + (i + 1), cat: p[0], n: p[1], price: p[2], on: true }));
+  OUTLETS.forEach(o => o.areas.forEach(([an, pre, cnt, seats]) => { for (let i = 1; i <= cnt; i++) s.tables.push({ id: o.id + '-' + pre + i, outlet: o.id, area: an, n: pre + i, seats }); }));
+  const prodsFor = o => s.prods.filter(p => o === 'rest' ? !['kok'].includes(p.cat) : o === 'lobby' ? ['sic', 'sog', 'kok', 'alk', 'tat'].includes(p.cat) : o === 'pool' ? ['sog', 'kok', 'alk', 'bas', 'ana', 'tat'].includes(p.cat) : true);
+  const mkLines = (o, n, sent = true) => { const out = []; for (let i = 0; i < n; i++) { const p = pick(prodsFor(o)); const ex = out.find(l => l.pid === p.id); if (ex) ex.qty++; else out.push({ pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1 + (R() < .25 ? 1 : 0), note: '', sent }); } return out; };
+  // kapanmış adisyonlar (bugün)
+  const start = new Date(); start.setHours(7, 0, 0, 0);
+  for (let i = 0; i < 58; i++) {
+    const o = pick(['rest', 'rest', 'rest', 'lobby', 'pool', 'pool', 'rs']);
+    const t = start.getTime() + Math.floor(R() * Math.max(1, Math.min(Date.now() - start.getTime() - 36e5, 14 * 36e5)));
+    const tb = s.tables.filter(x => x.outlet === o);
+    const ck = { id: 'A' + (s.seq++), outlet: o, table: tb.length ? pick(tb).id : null, room: o === 'rs' ? 100 * (1 + Math.floor(R() * 8)) + 1 + Math.floor(R() * 24) : null, covers: 1 + Math.floor(R() * 4), staff: pick(STAFF), opened: t - 3e6, closed: t, lines: mkLines(o, 2 + Math.floor(R() * 5)), disc: R() < .08 ? { t: 'pct', v: 10 } : null };
+    const tot = totals(ck, s).total, m = R();
+    ck.pays = [{ m: o === 'rs' || m < .3 ? 'room' : m < .75 ? 'card' : 'cash', amt: tot, ...(o === 'rs' || m < .3 ? { room: ck.room || 100 * (1 + Math.floor(R() * 8)) + 1 + Math.floor(R() * 24), guest: pick(NAMES), demo: true } : {}) }];
+    s.checks.push(ck);
+  }
+  s.checks.sort((a, b) => a.closed - b.closed);
+  // açık masalar
+  const openT = ['rest-S2', 'rest-S5', 'rest-S6', 'rest-S9', 'rest-T1', 'rest-T4', 'lobby-L3', 'lobby-L7', 'pool-H2', 'pool-H5', 'pool-H6'];
+  openT.forEach((id, i) => { const tb = s.tables.find(t => t.id === id); s.open[id] = { id: 'A' + (s.seq++), outlet: tb.outlet, table: id, covers: 1 + Math.floor(R() * tb.seats), staff: pick(STAFF), opened: Date.now() - (8 + Math.floor(R() * 80)) * 6e4, lines: mkLines(tb.outlet, 2 + Math.floor(R() * 4)), disc: null, bill: i % 4 === 1 }; });
+  return s;
+}
+
+function totals(ck, st = S) {
+  const gross = ck.lines.reduce((a, l) => a + l.price * l.qty, 0);
+  const disc = !ck.disc ? 0 : ck.disc.t === 'pct' ? gross * ck.disc.v / 100 : Math.min(gross, ck.disc.v);
+  const f = gross ? (gross - disc) / gross : 1;
+  const svc = (gross - disc) * (st.service || 0) / 100;
+  let vat = 0; ck.lines.forEach(l => { const rate = ((st.cats || CATS).find(c => c.id === l.cat) || { vat: 10 }).vat; const net = l.price * l.qty * f; vat += net - net / (1 + rate / 100); });
+  const total = r2(gross - disc + svc);
+  return { gross: r2(gross), disc: r2(disc), svc: r2(svc), vat: r2(vat), total };
+}
+const paid = ck => r2((ck.pays || []).reduce((a, p) => a + p.amt, 0));
+
+/* ---------- durum: her işlemde en güncel veri okunur, sonra yazılır ---------- */
+let S = load();
+function load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} if (!d || d.v !== VERSION) { d = seed(); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} } return d; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function mut(fn) { S = load(); const r = fn(); save(); render(); return r; }
+
+const UI = { user: localStorage.getItem(USER_KEY) || null, pin: '', loginAs: null, tab: 'masalar', outlet: localStorage.getItem('renstek-posm-outlet') || 'rest', area: 'all', mine: false, ck: null, pick: false, cat: 'all', q: '', theme: localStorage.getItem('renstek-posm-theme') || 'light' };
+const outlet = id => OUTLETS.find(o => o.id === id);
+const prod = id => S.prods.find(p => p.id === id);
+const cat = id => S.cats.find(c => c.id === id);
+const table = id => S.tables.find(t => t.id === id);
+const ck = () => UI.ck ? S.open[UI.ck] || null : null;
+const title = c => c.table ? 'Masa ' + table(c.table).n : c.room ? 'Oda ' + c.room : c.id;
+const first = n => String(n || '').split(' ')[0];
+
+function inHouse() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(PMS_KEY) || 'null'); } catch (e) {}
+  if (d && Array.isArray(d.res)) return { live: true, list: d.res.filter(r => r.status === 'inhouse').map(r => ({ id: r.id, room: r.room, guest: r.guest, board: r.board })).sort((a, b) => a.room - b.room) };
+  return { live: false, list: NAMES.map((g, i) => ({ id: 'D' + i, room: [104, 112, 207, 215, 301, 318, 405, 512, 610, 803][i], guest: g, board: ['BB', 'HB', 'AI', 'BB', 'FB', 'RO', 'HB', 'BB', 'AI', 'HB'][i] })) };
+}
+
+/* ---------- çizim ---------- */
+function applyTheme() { document.documentElement.dataset.theme = UI.theme; document.querySelector('meta[name=theme-color]').content = UI.theme === 'dark' ? '#141a22' : '#ffffff'; }
+let snT; function toast(m) { const s = $('#snack'); s.textContent = m; s.classList.add('show'); clearTimeout(snT); snT = setTimeout(() => s.classList.remove('show'), 2400); }
+function sheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#scrim').classList.add('open'); }
+function closeSheet() { $('#scrim').classList.remove('open'); }
+
+function render() {
+  const v = $('#view');
+  if (!UI.user) { v.innerHTML = loginView(); return; }
+  if (UI.ck && !ck()) { UI.ck = null; UI.pick = false; }
+  if (UI.ck && UI.pick) { const sc = $('.body')?.scrollTop; v.innerHTML = pickView(); if (UI.keepScroll && sc != null) $('.body').scrollTop = sc; UI.keepScroll = false; return; }
+  if (UI.ck) { v.innerHTML = orderView(); return; }
+  v.innerHTML = (UI.tab === 'siparisler' ? ordersView() : UI.tab === 'profil' ? profileView() : tablesView()) + tabsHtml();
+}
+function tabsHtml() {
+  const mine = Object.values(S.open).filter(c => c.staff === UI.user).length;
+  const T = [['masalar', 'table', 'Masalar'], ['siparisler', 'receipt', 'Siparişlerim', mine], ['profil', 'user', 'Profil']];
+  return `<nav class="tabs">${T.map(([id, i, n, b]) => `<button class="tab${UI.tab === id ? ' on' : ''}" data-a="tab" data-t="${id}">${ic(i)}<span>${n}</span>${b ? `<span class="bd">${b}</span>` : ''}</button>`).join('')}</nav>`;
+}
+
+function loginView() {
+  if (!UI.loginAs) return `<div class="login"><img class="logo" src="assets/icon.svg" alt=""><h1 class="wm" style="font-size:26px">renstek <span>posm</span></h1><p>Garson girişi · çalışanını seç</p>
+    <div style="display:flex;flex-direction:column;gap:8px">${STAFF.map(s => `<button class="opt" data-a="loginAs" data-s="${s}"><span class="nb">${s.split(' ').map(x => x[0]).join('')}</span><span class="t"><b>${s}</b><span>Servis personeli</span></span>${ic('back', 's')}</button>`).join('').replaceAll(ic('back', 's'), `<svg class="ic s" style="transform:rotate(180deg)"><use href="#i-back"/></svg>`)}</div>
+    <p class="muted" style="font-size:12.5px;margin:auto 0 0;padding-top:20px;text-align:center">Demo · PIN: 1234</p></div>`;
+  return `<div class="login"><button class="ibtn" data-a="loginBack" style="margin:-8px 0 8px -8px">${ic('back')}</button><h1>${esc(UI.loginAs)}</h1><p>PIN kodunu gir</p>
+    <div class="pin">${[0, 1, 2, 3].map(i => `<i class="${UI.pin.length > i ? 'f' : ''}"></i>`).join('')}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="pin" data-n="${n}">${n}</button>`).join('')}<span></span><button data-a="pin" data-n="0">0</button><button data-a="pinDel">${ic('back')}</button></div></div>`;
+}
+
+function tablesView() {
+  const o = outlet(UI.outlet);
+  const head = `<header class="top"><div class="tt"><h1>Masalar</h1><div class="sub">${esc(UI.user)} · ${hm(Date.now())}</div></div><button class="ibtn" data-a="reload" title="Yenile">${ic('clock')}</button></header>`;
+  const seg = `<div class="seg" style="margin-bottom:12px">${OUTLETS.map(x => `<button class="${x.id === UI.outlet ? 'on' : ''}" data-a="outlet" data-o="${x.id}">${x.n}</button>`).join('')}</div>`;
+  if (!o.areas.length) {
+    const rs = Object.entries(S.open).filter(([, c]) => c.outlet === 'rs');
+    return head + `<div class="body">${seg}<button class="btn btn-filled btn-block" data-a="rsNew">${ic('plus', 's')} Yeni oda servisi</button>
+      <div class="sect">Açık oda servisi · ${rs.length}</div>${rs.length ? `<div class="tgrid">${rs.map(([k, c]) => tcard(k, c, 'Oda ' + c.room, first(c.guest))).join('')}</div>` : '<div class="empty">Açık sipariş yok</div>'}</div>`;
+  }
+  const tables = S.tables.filter(t => t.outlet === o.id), areas = [...new Set(tables.map(t => t.area))];
+  const shown = tables.filter(t => (UI.area === 'all' || t.area === UI.area) && (!UI.mine || (S.open[t.id] && S.open[t.id].staff === UI.user)));
+  const open = tables.filter(t => S.open[t.id]);
+  return head + `<div class="body">${seg}
+    <div class="stat"><div><b class="num">${open.length}/${tables.length}</b><span>dolu masa</span></div><div><b class="num">${open.filter(t => S.open[t.id].staff === UI.user).length}</b><span>benim masam</span></div><div><b class="num">${open.filter(t => S.open[t.id].bill).length}</b><span>hesap istedi</span></div></div>
+    <div class="chips" style="margin:12px 0 4px"><button class="chip${UI.mine ? ' on' : ''}" data-a="mine">Benim masalarım</button>${areas.length > 1 ? `<button class="chip${UI.area === 'all' ? ' on' : ''}" data-a="area" data-v="all">Tüm alanlar</button>${areas.map(a => `<button class="chip${UI.area === a ? ' on' : ''}" data-a="area" data-v="${a}">${a}</button>`).join('')}` : ''}</div>
+    ${areas.filter(a => shown.some(t => t.area === a)).map(a => `<div class="sect">${a}</div><div class="tgrid">${shown.filter(t => t.area === a).map(t => S.open[t.id] ? tcard(t.id, S.open[t.id], t.n) : `<button class="tc" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span>${t.seats} kişilik</span><span class="amt muted" style="font-weight:500;color:var(--on-surface-v)">Boş</span></button>`).join('')}</div>`).join('') || '<div class="empty" style="margin-top:12px">Size ait açık masa yok</div>'}</div>`;
+}
+function tcard(k, c, name, sub) {
+  const mine = c.staff === UI.user, cls = c.bill ? 'bill' : mine ? 'open' : 'other';
+  return `<button class="tc ${cls}" data-a="openKey" data-k="${k}"><b>${name}</b><span>${sub || (c.covers + ' kişi · ' + esc(first(c.staff)))}</span><span>${dur(c.opened)}</span><span class="amt num">${money(totals(c).total)}</span>${mine ? '<i class="me"></i>' : ''}</button>`;
+}
+
+function ordersView() {
+  const list = Object.entries(S.open).filter(([, c]) => c.staff === UI.user).sort((a, b) => a[1].opened - b[1].opened);
+  const tot = list.reduce((a, [, c]) => a + totals(c).total, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const closed = S.checks.filter(c => c.staff === UI.user && c.closed >= today.getTime() && !c.void);
+  return `<header class="top"><div class="tt"><h1>Siparişlerim</h1><div class="sub">${list.length} açık adisyon · ${money(tot)}</div></div></header>
+    <div class="body"><div class="stat"><div><b class="num">${list.length}</b><span>açık</span></div><div><b class="num">${closed.length}</b><span>bugün kapanan</span></div><div><b class="num">${money(closed.reduce((a, c) => a + totals(c).total, 0))}</b><span>bugünkü satış</span></div></div>
+    <div class="sect">Açık adisyonlar</div>
+    ${list.length ? `<div class="lines">${list.map(([k, c]) => { const pend = c.lines.filter(l => !l.sent).length; return `<div class="ln" data-a="openKey" data-k="${k}" style="cursor:pointer"><span class="q" style="width:auto;padding:0 8px">${c.table ? table(c.table).n : c.room}</span><span class="t"><b>${title(c)} · ${outlet(c.outlet).n}</b><span>${c.covers} kişi · ${dur(c.opened)}${pend ? ` · <i>${pend} ürün gönderilmedi</i>` : ''}</span></span>${c.bill ? '<span class="tag t-amb">Hesap</span>' : ''}<span class="a num">${money(totals(c).total)}</span></div>`; }).join('')}</div>` : '<div class="empty">Açık adisyonunuz yok</div>'}</div>`;
+}
+
+function profileView() {
+  const ih = inHouse();
+  return `<header class="top"><div class="tt"><h1>Profil</h1><div class="sub">Renstek POSM v${VERSION}</div></div></header>
+    <div class="body"><div class="opt" style="cursor:default"><span class="nb">${UI.user.split(' ').map(x => x[0]).join('')}</span><span class="t"><b>${esc(UI.user)}</b><span>Servis personeli</span></span></div>
+    <div class="sect">Ayarlar</div>
+    <div class="acts" style="display:flex;flex-direction:column;gap:8px">
+      <button class="opt" data-a="theme">${ic('moon')}<span class="t"><b>Koyu tema</b><span>${UI.theme === 'dark' ? 'Açık' : 'Kapalı'}</span></span></button>
+      <div class="opt" style="cursor:default">${ic('bed')}<span class="t"><b>Renstek PMS</b><span>${ih.live ? ih.list.length + ' konaklayan misafir · bağlı' : 'Bağlı değil · demo misafirler'}</span></span></div>
+      <a class="opt" href="../renstek-pos/" style="text-decoration:none;color:inherit">${ic('receipt')}<span class="t"><b>Renstek POS kasası</b><span>Ödemeler kasada alınır</span></span></a>
+      <button class="opt" data-a="logout" style="color:var(--error)">${ic('out')}<span class="t"><b>Çıkış yap</b></span></button></div></div>`;
+}
+
+function orderView() {
+  const c = ck(), t = totals(c), pend = c.lines.filter(l => !l.sent), pendQ = pend.reduce((a, l) => a + l.qty, 0);
+  const lineHtml = (l, i) => `<div class="ln${l.sent ? '' : ' new'}" data-a="lineSheet" data-i="${i}" style="cursor:pointer"><span class="q num">${l.qty}</span><span class="t"><b>${esc(l.n)}</b><span>${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</span></span><span class="a num">${money(l.price * l.qty)}</span></div>`;
+  const sent = c.lines.map((l, i) => [l, i]).filter(([l]) => l.sent), neu = c.lines.map((l, i) => [l, i]).filter(([l]) => !l.sent);
+  return `<header class="top"><button class="ibtn" data-a="back" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>${title(c)}${c.bill ? ' <span class="tag t-amb">Hesap istendi</span>' : ''}</h1><div class="sub">${outlet(c.outlet).n} · ${c.covers} kişi · ${esc(first(c.staff))} · ${dur(c.opened)}${c.guest ? ' · ' + esc(c.guest) : ''}</div></div>
+    <button class="ibtn" data-a="ckMenu">${ic('more')}</button></header>
+    <div class="body">
+      ${c.staff !== UI.user ? `<div class="tag t-mute" style="height:auto;padding:8px 10px;margin-bottom:10px;white-space:normal;display:flex">Bu masa ${esc(c.staff)} tarafından açıldı.</div>` : ''}
+      ${neu.length ? `<div class="sect" style="margin-top:4px">Yeni · gönderilmedi</div><div class="lines">${neu.map(([l, i]) => lineHtml(l, i)).join('')}</div>` : ''}
+      ${sent.length ? `<div class="sect">Mutfağa gidenler</div><div class="lines">${sent.map(([l, i]) => lineHtml(l, i)).join('')}</div>` : ''}
+      ${c.lines.length ? '' : `<div class="empty" style="margin-top:4px">Henüz ürün yok.<br>Aşağıdan ürün ekleyin.</div>`}
+      ${c.lines.length ? `<div class="sumrow"><span class="muted">Toplam${t.disc ? ' (indirimli)' : ''}</span><b class="num">${money2(t.total)}</b></div>` : ''}
+    </div>
+    <div class="bar"><button class="btn btn-tonal" data-a="pick">${ic('plus', 's')} Ürün ekle</button><button class="btn btn-filled" data-a="send" ${pendQ ? '' : 'disabled'}>${ic('chef', 's')} Gönder${pendQ ? ' (' + pendQ + ')' : ''}</button></div>`;
+}
+
+function pickView() {
+  const c = ck(), q = UI.q.trim().toLocaleLowerCase('tr');
+  const list = S.prods.filter(p => (UI.cat === 'all' || p.cat === UI.cat) && (!q || p.n.toLocaleLowerCase('tr').includes(q)));
+  const pq = id => c.lines.filter(l => l.pid === id && !l.sent).reduce((a, l) => a + l.qty, 0);
+  const pendQ = c.lines.filter(l => !l.sent).reduce((a, l) => a + l.qty, 0);
+  return `<header class="top"><button class="ibtn" data-a="unpick" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>Ürün ekle</h1><div class="sub">${title(c)} · ${pendQ} yeni ürün</div></div></header>
+    <div style="padding:12px 14px 8px;background:var(--s-low);border-bottom:var(--border)"><label class="search">${ic('search', 's')}<input id="q" placeholder="Ürün ara…" value="${esc(UI.q)}" autocomplete="off" enterkeyhint="search"></label>
+      <div class="chips" style="margin-top:10px"><button class="chip${UI.cat === 'all' ? ' on' : ''}" data-a="cat" data-c="all">Tümü</button>${S.cats.map(x => `<button class="chip${UI.cat === x.id ? ' on' : ''}" data-a="cat" data-c="${x.id}"><i style="background:${x.c}"></i>${esc(x.n)}</button>`).join('')}</div></div>
+    <div class="body">${list.length ? `<div class="plist">${list.map(p => { const n = pq(p.id); return `<div class="pi${p.on ? '' : ' off'}" style="--pc:${cat(p.cat).c}"><span class="t" ${p.on ? `data-a="inc" data-id="${p.id}"` : ''}><b>${esc(p.n)}</b><span class="num">${money(p.price)}${p.on ? '' : ' · tükendi'}</span></span>
+      ${p.on ? `<span class="step">${n ? `<button data-a="dec" data-id="${p.id}">−</button><span class="num">${n}</span>` : ''}<button class="add" data-a="inc" data-id="${p.id}">+</button></span>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">Ürün bulunamadı</div>'}</div>
+    <div class="bar"><button class="btn btn-tonal" data-a="unpick">Tamam</button><button class="btn btn-filled" data-a="send" ${pendQ ? '' : 'disabled'}>${ic('chef', 's')} Mutfağa gönder${pendQ ? ' (' + pendQ + ')' : ''}</button></div>`;
+}
+
+function guestOpts(list, q) {
+  q = (q || '').trim().toLocaleLowerCase('tr');
+  const f = list.filter(g => !q || String(g.room).includes(q) || g.guest.toLocaleLowerCase('tr').includes(q)).slice(0, 40);
+  return f.length ? f.map(g => `<button class="opt" data-a="rsPick" data-id="${g.id}"><span class="nb num">${g.room}</span><span class="t"><b>${esc(g.guest)}</b><span>${g.board || ''}</span></span></button>`).join('') : '<div class="empty">Eşleşen misafir yok</div>';
+}
+
+/* ---------- işlemler ---------- */
+const NOTES = ['Az pişmiş', 'Orta pişmiş', 'İyi pişmiş', 'Soğansız', 'Acısız', 'Buzsuz', 'Şekersiz', 'Glutensiz', 'Yanında sos', 'Çocuk porsiyon'];
+const A = {
+  loginAs: t => { UI.loginAs = t.dataset.s; UI.pin = ''; render(); },
+  loginBack: () => { UI.loginAs = null; render(); },
+  pin: t => { if (UI.pin.length >= 4) return; UI.pin += t.dataset.n; render();
+    if (UI.pin.length === 4) setTimeout(() => { if (UI.pin === '1234') { UI.user = UI.loginAs; localStorage.setItem(USER_KEY, UI.user); UI.loginAs = null; UI.pin = ''; render(); toast('Hoş geldin, ' + first(UI.user)); } else { UI.pin = ''; render(); toast('PIN hatalı'); } }, 150); },
+  pinDel: () => { UI.pin = UI.pin.slice(0, -1); render(); },
+  logout: () => { UI.user = null; UI.ck = null; localStorage.removeItem(USER_KEY); render(); },
+  theme: () => { UI.theme = UI.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('renstek-posm-theme', UI.theme); applyTheme(); render(); },
+  tab: t => { UI.tab = t.dataset.t; S = load(); render(); },
+  reload: () => { S = load(); render(); toast('Güncellendi'); },
+  outlet: t => { UI.outlet = t.dataset.o; UI.area = 'all'; localStorage.setItem('renstek-posm-outlet', UI.outlet); render(); },
+  area: t => { UI.area = t.dataset.v; render(); },
+  mine: () => { UI.mine = !UI.mine; render(); },
+  openTbl: t => { const id = t.dataset.t; mut(() => { if (!S.open[id]) S.open[id] = { id: 'A' + (S.seq++), outlet: table(id).outlet, table: id, room: null, covers: 2, staff: UI.user, opened: Date.now(), lines: [], disc: null, src: 'posm' }; });
+    UI.ck = id; render(); if (!S.open[id].lines.length) coversSheet(true); },
+  openKey: t => { UI.ck = t.dataset.k; S = load(); render(); },
+  back: () => { const c = ck(); if (c && !c.lines.length) mut(() => { delete S.open[UI.ck]; }); else if (c && c.lines.some(l => !l.sent)) toast('Gönderilmemiş ürünler var'); UI.ck = null; render(); },
+  pick: () => { UI.pick = true; UI.q = ''; render(); },
+  unpick: () => { UI.pick = false; render(); },
+  cat: t => { UI.cat = t.dataset.c; render(); $('.body').scrollTop = 0; },
+  inc: t => { const p = prod(t.dataset.id); UI.keepScroll = true; mut(() => { const c = ck(), ex = c.lines.find(l => l.pid === p.id && !l.sent && !l.note); if (ex) ex.qty++; else c.lines.push({ pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false, by: UI.user }); c.bill = false; }); if (navigator.vibrate) navigator.vibrate(8); },
+  dec: t => { UI.keepScroll = true; mut(() => { const c = ck(), ls = c.lines.filter(l => l.pid === t.dataset.id && !l.sent), l = ls[ls.length - 1]; if (!l) return; if (--l.qty < 1) c.lines.splice(c.lines.indexOf(l), 1); }); },
+  send: () => { let n = 0; mut(() => { ck().lines.forEach(l => { if (!l.sent) { l.sent = true; n += l.qty; } }); }); UI.pick = false; render(); toast(n + ' ürün mutfağa / bara gönderildi'); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); },
+  lineSheet: t => { const i = +t.dataset.i, l = ck().lines[i];
+    sheet(`<h2>${esc(l.n)}</h2><div class="muted" style="font-size:13.5px">${money(l.price)} · ${l.sent ? 'mutfağa gitti' : 'gönderilmedi'}</div>
+      ${l.sent ? '' : `<div class="between" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><b style="font-weight:550">Adet</b><span class="step"><button data-a="lq" data-i="${i}" data-d="-1">−</button><span class="num" id="lqv">${l.qty}</span><button data-a="lq" data-i="${i}" data-d="1">+</button></span></div>`}
+      <div class="sect" style="margin-top:16px">Mutfak notu</div><div class="qnotes">${NOTES.map(n => `<button class="chip" data-a="qn" data-n="${n}">${n}</button>`).join('')}</div>
+      <textarea class="note" id="note" placeholder="Not yazın…">${esc(l.note)}</textarea>
+      <div class="acts"><button class="btn btn-filled" data-a="saveLine" data-i="${i}">Kaydet</button><button class="btn btn-err" data-a="delLine" data-i="${i}">${ic('trash', 's')} ${l.sent ? 'İptal et' : 'Sil'}</button></div>`); },
+  lq: t => { const i = +t.dataset.i; mut(() => { const l = ck().lines[i]; l.qty = Math.max(1, l.qty + +t.dataset.d); }); $('#lqv').textContent = ck().lines[i].qty; },
+  qn: t => { const el = $('#note'); el.value = el.value ? el.value.replace(/[,\s]*$/, '') + ', ' + t.dataset.n : t.dataset.n; },
+  saveLine: t => { const v = $('#note').value.trim(); mut(() => { ck().lines[+t.dataset.i].note = v; }); closeSheet(); },
+  delLine: t => { const i = +t.dataset.i; if (ck().lines[i].sent && !confirm('Bu ürün mutfağa gitti. İptal edilsin mi?')) return; mut(() => { ck().lines.splice(i, 1); }); closeSheet(); toast('Ürün çıkarıldı'); },
+  ckMenu: () => { const c = ck(), free = c.table ? S.tables.filter(t => t.outlet === c.outlet && !S.open[t.id]) : [];
+    sheet(`<h2>${title(c)}</h2><div class="muted" style="font-size:13.5px">${c.id} · ${money2(totals(c).total)}</div><div class="acts">
+      <button class="opt" data-a="covers">${ic('users')}<span class="t"><b>Kişi sayısı</b><span>${c.covers} kişi</span></span></button>
+      <button class="opt" data-a="bill">${ic('bell')}<span class="t"><b>${c.bill ? 'Hesap isteğini kaldır' : 'Hesap istendi'}</b><span>Kasaya bildirilir</span></span></button>
+      <button class="opt" data-a="showBill" ${c.lines.length ? '' : 'disabled'}>${ic('receipt')}<span class="t"><b>Hesabı göster</b><span>Misafire ara hesap</span></span></button>
+      ${free.length ? `<button class="opt" data-a="moveSheet">${ic('swap')}<span class="t"><b>Masa taşı</b><span>${free.length} boş masa</span></span></button>` : ''}
+      ${c.staff !== UI.user ? `<button class="opt" data-a="takeOver">${ic('user')}<span class="t"><b>Masayı devral</b><span>${esc(c.staff)} → ${esc(UI.user)}</span></span></button>` : ''}</div>`); },
+  covers: () => coversSheet(false),
+  setCovers: t => { mut(() => { ck().covers = +t.dataset.n; }); closeSheet(); },
+  bill: () => { let b; mut(() => { const c = ck(); c.bill = !c.bill; b = c.bill; }); closeSheet(); toast(b ? 'Kasaya hesap isteği gönderildi' : 'Hesap isteği kaldırıldı'); },
+  showBill: () => { const c = ck(), t = totals(c);
+    sheet(`<h2>Ara hesap · ${title(c)}</h2><div class="billbox">${c.lines.map(l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>`).join('')}<hr>
+      ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
+      <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div></div>
+      <p class="muted" style="font-size:12.5px;text-align:center;margin:10px 0 0">Ödeme kasada (Renstek POS) alınır</p>
+      <div class="acts"><button class="btn btn-amb" data-a="billOn">${ic('bell', 's')} Kasaya hesap iste</button></div>`); },
+  billOn: () => { mut(() => { ck().bill = true; }); closeSheet(); toast('Kasaya hesap isteği gönderildi'); },
+  moveSheet: () => { const c = ck(), free = S.tables.filter(t => t.outlet === c.outlet && !S.open[t.id]);
+    sheet(`<h2>Masa taşı</h2><div class="muted" style="font-size:13.5px">${title(c)} → boş masa seçin</div><div class="tgrid" style="margin-top:12px">${free.map(t => `<button class="tc" data-a="move" data-t="${t.id}"><b>${t.n}</b><span>${t.area}</span></button>`).join('')}</div>`); },
+  move: t => { const to = t.dataset.t; mut(() => { const c = S.open[UI.ck]; delete S.open[UI.ck]; c.table = to; S.open[to] = c; }); UI.ck = to; closeSheet(); render(); toast('Masa ' + table(to).n + ' masasına taşındı'); },
+  takeOver: () => { mut(() => { ck().staff = UI.user; }); closeSheet(); toast('Masa size geçti'); },
+  rsNew: () => { const ih = inHouse(); sheet(`<h2>Oda servisi</h2><div class="muted" style="font-size:13.5px">Konaklayan misafiri seçin${ih.live ? '' : ' · demo'}</div>
+      <label class="search" style="margin-top:12px">${ic('search', 's')}<input id="gq" placeholder="Oda no veya isim" autocomplete="off" inputmode="search"></label><div class="acts" id="glist">${guestOpts(ih.list)}</div>`); },
+  rsPick: t => { const g = inHouse().list.find(x => x.id === t.dataset.id); let k; mut(() => { const c = { id: 'A' + (S.seq++), outlet: 'rs', table: null, room: g.room, guest: g.guest, resId: g.id, covers: 1, staff: UI.user, opened: Date.now(), lines: [], disc: null, src: 'posm' }; k = c.id; S.open[k] = c; }); UI.ck = k; closeSheet(); UI.pick = true; render(); }
+};
+function coversSheet(isNew) {
+  const c = ck();
+  sheet(`<h2>${isNew ? title(c) + ' açıldı' : 'Kişi sayısı'}</h2><div class="muted" style="font-size:13.5px">Kaç kişi oturuyor?</div>
+    <div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button class="${c.covers === n ? 'on' : ''}" data-a="setCovers" data-n="${n}">${n}</button>`).join('')}</div>`);
+}
+
+/* ---------- olaylar ---------- */
+document.addEventListener('click', e => {
+  if (e.target === $('#scrim')) { closeSheet(); return; }
+  const t = e.target.closest('[data-a]'); if (!t || t.disabled) return; const f = A[t.dataset.a]; if (f) f(t, e);
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { UI.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }
+  if (e.target.id === 'gq') $('#glist').innerHTML = guestOpts(inHouse().list, e.target.value);
+});
+addEventListener('storage', e => {
+  if (e.key !== KEY) return; S = load();
+  if (!$('#scrim').classList.contains('open') && document.activeElement.tagName !== 'INPUT') render();
+});
+setInterval(() => { if (UI.user && !UI.ck && !$('#scrim').classList.contains('open')) { S = load(); render(); } }, 30000);
+
+applyTheme(); render();
+</script>
+</body>
+</html>

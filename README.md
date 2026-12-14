@@ -1,0 +1,90 @@
+<p align="center"><img src="assets/icon.svg" width="72" alt="Renstek POSM"></p>
+<h1 align="center">renstek posm</h1>
+
+<p align="center">
+  <b>Mobile ordering for waiters.</b><br/>
+  Open tables, add items and send them to the kitchen from your phone — the till sees it instantly.
+</p>
+
+<p align="center">
+  <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
+  &nbsp;
+  <img src="https://img.shields.io/badge/version-v1.0.0-455a64?style=for-the-badge" alt="v1.0.0">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/design-Renstek%20·%20Inter-F26B1F" alt="Corporate design">
+  <img src="https://img.shields.io/badge/lang-TR-546e7a" alt="TR">
+  <img src="https://img.shields.io/badge/license-All%20rights%20reserved-b71c1c" alt="All rights reserved">
+</p>
+
+<p align="center"><a href="#english">English</a> · <a href="#türkçe">Türkçe</a></p>
+
+<p align="center">
+  <img src="docs/masalar.png" width="24%" alt="Tables">
+  <img src="docs/urun-ekle.png" width="24%" alt="Add items">
+  <img src="docs/siparis.png" width="24%" alt="Order">
+  <img src="docs/giris.png" width="24%" alt="Login">
+</p>
+
+---
+
+<a id="english"></a>
+
+## 🇬🇧 English
+
+### What is it?
+**Renstek POSM** (M = mobile) is the waiter app of **[Renstek POS](https://github.com/tunagirit/renstek-pos)**. Staff log in with a PIN, open tables, add items with one tap, add kitchen notes and send the order to the kitchen. Tables, items and bill requests appear on the Renstek POS till instantly; payment is taken at the till.
+
+Demo PIN: **1234**. Data stays in your own browser.
+
+### 🧩 Features
+| | |
+|---|---|
+| 🔐 **Login** | Pick the waiter, enter a 4-digit PIN. |
+| 🪑 **Tables** | Restaurant, Lobby Bar, Pool Bar and Room Service; areas, “my tables”, open amount and time seated. |
+| ➕ **Ordering** | Category chips, search, one-tap +/−, quick kitchen notes (rare, no onion, no ice…). |
+| 🍳 **Kitchen** | New items stay pending until sent; sent items are marked. |
+| 🔔 **Bill** | Show the pre-bill to the guest and send a bill request to the till. |
+| 🔁 **Table actions** | Covers, move table, take over a colleague's table. |
+| 🛎️ **Room service** | Pick an in-house guest from Renstek PMS and take the order. |
+
+### ▶️ Live demo
+**https://tunagirit.github.io/renstek-posm/** — best on a phone; on a desktop it opens in a phone-sized frame.
+
+---
+
+<a id="türkçe"></a>
+
+## 🇹🇷 Türkçe
+
+### Nedir?
+**Renstek POSM** (M = mobil), **[Renstek POS](https://github.com/tunagirit/renstek-pos)**'un garson uygulamasıdır. Personel PIN ile giriş yapar, masa açar, ürünleri tek dokunuşla ekler, mutfak notu yazar ve siparişi mutfağa gönderir. Masalar, ürünler ve hesap istekleri Renstek POS kasasında anında görünür; ödeme kasada alınır.
+
+Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
+
+### 🧩 Özellikler
+| | |
+|---|---|
+| 🔐 **Giriş** | Garsonu seç, 4 haneli PIN gir. |
+| 🪑 **Masalar** | Restoran, Lobi Bar, Havuz Bar ve Oda servisi; alanlar, “benim masalarım”, açık tutar ve oturma süresi. |
+| ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). |
+| 🍳 **Mutfak** | Yeni ürünler gönderilene kadar bekler; gönderilenler işaretlenir. |
+| 🔔 **Hesap** | Misafire ara hesabı göster, kasaya hesap isteği gönder. |
+| 🔁 **Masa işlemleri** | Kişi sayısı, masa taşıma, başka garsonun masasını devralma. |
+| 🛎️ **Oda servisi** | Renstek PMS'ten konaklayan misafiri seç, siparişi al. |
+
+### 🛣️ Yol haritası
+- Sunucu ile cihazlar arası gerçek zamanlı eşitleme
+- Ana ekrana eklenebilir uygulama (PWA) ve çevrimdışı çalışma
+- Mutfaktan “hazır” bildirimi
+
+### ▶️ Canlı demo
+**https://tunagirit.github.io/renstek-posm/** — en iyi telefonda; bilgisayarda telefon boyutunda bir çerçevede açılır.
+
+---
+
+<p align="center">
+  © 2026 Renstek · <b>All rights reserved / Tüm hakları saklıdır.</b><br/>
+  The source is public for viewing only — see <a href="LICENSE">LICENSE</a>. · Kaynak kodu yalnızca incelenmek için açıktır — <a href="LICENSE">LICENSE</a>.
+</p>
