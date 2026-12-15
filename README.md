@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.2.0-455a64?style=for-the-badge" alt="v1.2.0">
+  <img src="https://img.shields.io/badge/version-v1.3.0-455a64?style=for-the-badge" alt="v1.3.0">
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@ Demo PIN: **1234**. Data stays in your own browser.
 |---|---|
 | 🔐 **Login** | Pick the waiter, enter a 4-digit PIN. |
 | 🪑 **Tables** | Restaurant, Lobby Bar, Pool Bar and Room Service; areas, “my tables”, open amount and time seated; open an **extra table** with a name and seat count from the phone. |
-| ➕ **Ordering** | Category chips, search, one-tap +/−, quick kitchen notes (rare, no onion, no ice…). Write items to guests **by name** within one table; the interim bill shows what each guest pays, so the till can take payment person by person. |
+| ➕ **Ordering** | Category chips, search, one-tap +/−, **half, 1.5 and double portions**, quick kitchen notes (rare, no onion, no ice…). Write items to guests **by name** within one table; the interim bill shows what each guest pays, so the till can take payment person by person. |
 | 🍦 **Options** | Required choices (ice-cream flavours, coffee sugar) in a centred pop-up; tap a line → **Ingredients** to remove items (“no onion”). |
 | 🍳 **Kitchen** | New items stay pending until sent; sent items are marked. |
 | 🔔 **Bill** | Show the pre-bill to the guest and send a bill request to the till. |
@@ -57,7 +57,9 @@ Demo PIN: **1234**. Data stays in your own browser.
 **https://tunagirit.github.io/renstek-posm/** — best on a phone; on a desktop it opens in a phone-sized frame.
 
 ### 📲 Install as an app
-**Android:** open it in Chrome and tap **Yükle** (or Profile → *Telefona yükle*). **iPhone:** in Safari tap Share → **Add to Home Screen**. POSM then opens full-screen from the home screen.
+**Android app (APK):** download `renstek-posm-<version>.apk` from the Renstek Server home page (*Cihaz uygulamaları*) or from [Releases](https://github.com/tunagirit/renstek-posm/releases/latest) and install it. On first start the app finds the server on the Wi-Fi by itself (*Ağda ara*) or you type its IP address; Profile → *Sunucu ayarları* changes it later.
+
+**Without installing:** open it in Chrome and tap **Yükle** (or Profile → *Telefona yükle*). **iPhone:** in Safari tap Share → **Add to Home Screen**.
 
 ### 🖥️ Local server
 Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a small in-house server (mini PC, Raspberry Pi, Linux or Windows) and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
@@ -80,7 +82,7 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 |---|---|
 | 🔐 **Giriş** | Garsonu seç, 4 haneli PIN gir. |
 | 🪑 **Masalar** | Restoran, Lobi Bar, Havuz Bar ve Oda servisi; alanlar, “benim masalarım”, açık tutar ve oturma süresi; telefondan isim ve kişi sayısıyla **ek masa**. |
-| ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). Bir masada ürünleri **isimle kişilere** yazma; ara hesapta kimin ne ödeyeceği görünür, kasada kişi kişi ödenir. |
+| ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, **yarım, 1,5 ve 2 porsiyon**, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). Bir masada ürünleri **isimle kişilere** yazma; ara hesapta kimin ne ödeyeceği görünür, kasada kişi kişi ödenir. |
 | 🍦 **Seçenekler** | Zorunlu çeşit seçimi (dondurma aroması, kahve şekeri) ekranın ortasında açılır; satıra dokun → **Malzemeler** ile malzeme çıkar (“soğansız”). |
 | 🍳 **Mutfak** | Yeni ürünler gönderilene kadar bekler; gönderilenler işaretlenir. |
 | 🔔 **Hesap** | Misafire ara hesabı göster, kasaya hesap isteği gönder. |
@@ -93,7 +95,9 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 - Mutfaktan “hazır” bildirimi
 
 ### 📲 Uygulama olarak yükleme
-**Android:** Chrome ile açıp **Yükle**'ye dokunun (veya Profil → *Telefona yükle*). **iPhone:** Safari'de Paylaş → **Ana Ekrana Ekle**. POSM artık ana ekrandan tam ekran açılır.
+**Android uygulaması (APK):** `renstek-posm-<sürüm>.apk` dosyasını Renstek Server ana sayfasından (*Cihaz uygulamaları*) ya da [Releases](https://github.com/tunagirit/renstek-posm/releases/latest) sayfasından indirip kurun. İlk açılışta uygulama sunucuyu Wi-Fi'da kendisi bulur (*Ağda ara*) ya da IP adresini yazarsınız; sonradan Profil → *Sunucu ayarları* ile değiştirilir.
+
+**Kurmadan:** Chrome ile açıp **Yükle**'ye dokunun (veya Profil → *Telefona yükle*). **iPhone:** Safari'de Paylaş → **Ana Ekrana Ekle**.
 
 ### 🖥️ Yerel sunucu
 **[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı işletmedeki küçük bir sunucuya (mini PC, Raspberry Pi; Linux veya Windows) kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.

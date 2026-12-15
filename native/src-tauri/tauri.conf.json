@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Renstek POSM",
+  "version": "1.3.0",
+  "identifier": "com.renstek.posm",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Renstek",
+    "copyright": "© 2026 Renstek",
+    "category": "Business",
+    "shortDescription": "Garson sipariş uygulaması",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "windows": {
+      "nsis": { "languages": ["Turkish"], "displayLanguageSelector": false, "installerIcon": "icons/icon.ico" }
+    }
+  }
+}

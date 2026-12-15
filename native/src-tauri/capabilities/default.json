@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Yalnızca uygulamanın kendi bağlantı ekranı (sunucudan açılan sayfalar değil)",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

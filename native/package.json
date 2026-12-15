@@ -1,0 +1,7 @@
+{
+  "name": "renstek-posm-native",
+  "private": true,
+  "description": "Renstek POSM — Windows ve Android uygulaması (Tauri)",
+  "scripts": { "tauri": "tauri" },
+  "devDependencies": { "@tauri-apps/cli": "^2" }
+}

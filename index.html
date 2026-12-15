@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Space+Grotesk:wght@500..700&display=swap" rel="stylesheet">
 <style>
 html:not([data-pwa=can]):not([data-pwa=ios]) .pwa-btn{display:none!important}
+html:not([data-pwa=shell]) .shell-btn{display:none!important}
 /* ============ Renstek design tokens — corporate (PMS / POS ile ortak) ============ */
 :root{
   --brand:#F26B1F; --primary:#e05a0c; --on-primary:#fff; --primary-container:#fff0e6; --on-primary-container:#8a3305;
@@ -252,6 +253,7 @@ textarea.note:focus{border-color:var(--primary)}
 <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 18v-5a3 3 0 0 0-3-3h-7v4M7 12.5a1.5 1.5 0 1 0 0-.01"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></symbol>
 <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></symbol>
@@ -467,7 +469,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -538,8 +540,17 @@ const SIZ = { a: 'sız', ı: 'sız', e: 'siz', i: 'siz', o: 'suz', u: 'suz', ö:
 const siz = w => { const s = String(w).trim().toLocaleLowerCase('tr'), m = s.match(/[aıoueiöü](?=[^aıoueiöü]*$)/); return s + SIZ[m ? m[0] : 'e']; };
 const capTr = s => s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : s;
 const rmText = l => l.rm && l.rm.length ? capTr(l.rm.map(siz).join(', ')) : '';
-const modsText = l => [l.v && l.v.length ? l.v.join(', ') : '', rmText(l)].filter(Boolean).join(' · ');
-const plainLine = (l, p, v, w) => l.pid === p.id && !l.sent && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|') && (l.who || null) === (w || null);
+const modsText = l => [l.por ? porTxt(l.por) : '', l.v && l.v.length ? l.v.join(', ') : '', rmText(l)].filter(Boolean).join(' · ');
+const plainLine = (l, p, v, w) => l.pid === p.id && !l.sent && !l.por && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|') && (l.who || null) === (w || null);
+/* ---------- porsiyon: yarım, 1, 1,5, 2 (satır fiyatı = 1 porsiyon fiyatı × porsiyon) ---------- */
+const PORS = [0.5, 1, 1.5, 2], POR_CATS = ['kah', 'bas', 'ana'];
+const porTxt = v => (v === 0.5 ? 'Yarım' : String(v).replace('.', ',')) + ' porsiyon';
+function applyPor(prods) { (prods || []).forEach(p => { if (p.por === undefined && POR_CATS.includes(p.cat)) p.por = true; }); }
+function setPor(lines, i, por, one) {
+  const l = lines[i]; if (!l) return; const base = l.base || l.price;
+  const put = x => { x.base = base; x.price = Math.round(base * por * 100) / 100; if (por === 1) delete x.por; else x.por = por; };
+  if (one && l.qty > 1) { l.qty--; const n = { ...l, qty: 1 }; put(n); lines.splice(i + 1, 0, n); } else put(l);
+}
 /* ---------- kişiye göre hesap: ck.people = isimler, satır l.who = kişi (yoksa ortak) ---------- */
 const people = ck => ck.people || [];
 const whoOf = (ck, l) => l.who && people(ck).includes(l.who) ? l.who : null;
@@ -643,7 +654,7 @@ function seed() {
   let x = 20261214; const R = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pick = a => a[Math.floor(R() * a.length)];
   const s = { v: DATA_V, seq: 1001, outlet: 'rest', staff: STAFF[0], theme: 'light', service: 0, cats: CATS.map(c => ({ ...c })), tables: [], open: {}, checks: [], shift: Date.now() - 9 * 36e5 };
-  s.prods = PRODS.map((p, i) => ({ id: 'p' + (i + 1), cat: p[0], n: p[1], price: p[2], on: true })); applyProdOpts(s.prods); s.optsV = 1;
+  s.prods = PRODS.map((p, i) => ({ id: 'p' + (i + 1), cat: p[0], n: p[1], price: p[2], on: true })); applyProdOpts(s.prods); applyPor(s.prods); s.optsV = 2;
   OUTLETS.forEach(o => o.areas.forEach(([an, pre, cnt, seats]) => { for (let i = 1; i <= cnt; i++) s.tables.push({ id: o.id + '-' + pre + i, outlet: o.id, area: an, n: pre + i, seats }); }));
   const prodsFor = o => s.prods.filter(p => o === 'rest' ? !['kok'].includes(p.cat) : o === 'lobby' ? ['sic', 'sog', 'kok', 'alk', 'tat'].includes(p.cat) : o === 'pool' ? ['sog', 'kok', 'alk', 'bas', 'ana', 'tat'].includes(p.cat) : true);
   const mkLines = (o, n, sent = true) => { const out = []; for (let i = 0; i < n; i++) { const p = pick(prodsFor(o)); const ex = out.find(l => l.pid === p.id); if (ex) ex.qty++; else out.push({ pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1 + (R() < .25 ? 1 : 0), note: '', sent }); } return out; };
@@ -680,6 +691,7 @@ const paid = ck => r2((ck.pays || []).reduce((a, p) => a + p.amt, 0));
 let S = load();
 function load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} if (!d || d.v !== DATA_V) { d = seed(); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
   if (!d.optsV) { applyProdOpts(d.prods); d.optsV = 1; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // v1.0.2: hazır çeşit / malzeme seçenekleri
+  if (d.optsV < 2) { applyPor(d.prods); d.optsV = 2; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // v1.3.0: yemeklerde porsiyon seçimi
   if (applySetup(d)) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // sunucudaki işletme kurulumu
   OUTLETS = d.outlets && d.outlets.length ? d.outlets : DEF_OUTLETS;
   STAFF = d.waiters && d.waiters.length ? d.waiters.map(w => w.n) : DEF_STAFF;
@@ -774,6 +786,7 @@ function profileView() {
     <div class="body"><div class="opt" style="cursor:default"><span class="nb">${UI.user.split(' ').map(x => x[0]).join('')}</span><span class="t"><b>${esc(UI.user)}</b><span>Servis personeli</span></span></div>
     <div class="sect">Ayarlar</div>
     <div class="acts" style="display:flex;flex-direction:column;gap:8px">
+      <button class="opt shell-btn" data-shell-settings>${ic('set')}<span class="t"><b>Sunucu ayarları</b><span>${esc(location.host)} · uygulama v${esc(window.RENSTEK_SHELL ? RENSTEK_SHELL.version : '')}</span></span></button>
       <button class="opt pwa-btn" data-pwa-install>${ic('install')}<span class="t"><b>Telefona yükle</b><span>Ana ekrandan tek dokunuşla, tam ekran açılır</span></span></button>
       <button class="opt" data-a="theme">${ic('moon')}<span class="t"><b>Koyu tema</b><span>${UI.theme === 'dark' ? 'Açık' : 'Kapalı'}</span></span></button>
       <div class="opt" style="cursor:default">${ic('bed')}<span class="t"><b>Renstek PMS</b><span>${ih.live ? ih.list.length + ' konaklayan misafir · bağlı' : 'Bağlı değil · demo misafirler'}</span></span></div>
@@ -895,17 +908,19 @@ const A = {
   dec: t => { UI.keepScroll = true; mut(() => { const c = ck(), w = actWho(c), ls = c.lines.filter(l => l.pid === t.dataset.id && !l.sent && sameWho(c, l, w)), l = ls[ls.length - 1]; if (!l) return; if (--l.qty < 1) c.lines.splice(c.lines.indexOf(l), 1); }); },
   send: () => { let n = 0; mut(() => { ck().lines.forEach(l => { if (!l.sent) { l.sent = true; n += l.qty; } }); }); UI.pick = false; render(); toast(n + ' ürün mutfağa / bara gönderildi'); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); },
   lineSheet: t => { const i = +t.dataset.i, l = ck().lines[i]; if (!t.dataset.keep) UI.lw1 = false;
-    const p = prod(l.pid), canIng = !l.sent && p && p.ing && p.ing.length;
+    const p = prod(l.pid), canIng = !l.sent && p && p.ing && p.ing.length, canPor = !l.sent && p && (p.por || l.por);
     sheet(`<h2>${esc(l.n)}</h2><div class="muted" style="font-size:13.5px">${money(l.price)}${l.v && l.v.length ? ' · <b class="mods">' + esc(l.v.join(', ')) + '</b>' : ''} · ${l.sent ? 'mutfağa gitti' : 'gönderilmedi'}</div>
       ${l.sent ? '' : `<div class="between" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><b style="font-weight:550">Adet</b><span class="step"><button data-a="lq" data-i="${i}" data-d="-1">−</button><span class="num" id="lqv">${l.qty}</span><button data-a="lq" data-i="${i}" data-d="1">+</button></span></div>`}
+      ${l.qty > 1 && (canPor || people(ck()).length) ? `<div class="pseg" style="margin:14px 0 0"><button class="${UI.lw1 ? 'on' : ''}" data-a="lwOne" data-i="${i}" data-v="1">Yalnızca 1 adedi</button><button class="${UI.lw1 ? '' : 'on'}" data-a="lwOne" data-i="${i}" data-v="0">${l.qty} adedin hepsi</button></div>` : ''}
+      ${canPor ? `<div class="sect" style="margin-top:16px">Porsiyon</div><div class="pchips" style="flex-wrap:wrap">${PORS.map(v => `<button class="chip${(l.por || 1) === v && !UI.lw1 ? ' on' : ''}" data-a="lpor" data-i="${i}" data-v="${v}">${porTxt(v)} <small class="num">${money((l.base || l.price) * v)}</small></button>`).join('')}</div>` : ''}
       <div class="sect" style="margin-top:16px">Kime yazılsın?</div>
-      ${l.qty > 1 ? `<div class="pseg" style="margin:0 0 8px"><button class="${UI.lw1 ? 'on' : ''}" data-a="lwOne" data-i="${i}" data-v="1">Yalnızca 1 adedi</button><button class="${UI.lw1 ? '' : 'on'}" data-a="lwOne" data-i="${i}" data-v="0">${l.qty} adedin hepsi</button></div>` : ''}
       <div class="pchips" style="flex-wrap:wrap"><button class="chip${whoOf(ck(), l) ? '' : ' on'}" data-a="lw" data-i="${i}" data-w="-1">Ortak</button>${people(ck()).map((p, k) => `<button class="chip${whoOf(ck(), l) === p ? ' on' : ''}" data-a="lw" data-i="${i}" data-w="${k}">${esc(p)}</button>`).join('')}<button class="chip add" data-a="lwNew" data-i="${i}">${ic('plus', 's')} Yeni kişi</button></div>
       ${canIng ? `<button class="opt" data-a="ingPop" data-i="${i}" style="margin-top:14px">${ic('layers')}<span class="t"><b>Malzemeler</b><span${l.rm && l.rm.length ? ' class="mods"' : ''}>${l.rm && l.rm.length ? esc(rmText(l)) : 'Tüm malzemelerle · çıkarmak için dokunun'}</span></span></button>` : ''}
       <div class="sect" style="margin-top:16px">Mutfak notu</div><div class="qnotes">${NOTES.map(n => `<button class="chip" data-a="qn" data-n="${n}">${n}</button>`).join('')}</div>
       <textarea class="note" id="note" placeholder="Not yazın…">${esc(l.note)}</textarea>
       <div class="acts"><button class="btn btn-filled" data-a="saveLine" data-i="${i}">Kaydet</button><button class="btn btn-err" data-a="delLine" data-i="${i}">${ic('trash', 's')} ${l.sent ? 'İptal et' : 'Sil'}</button></div>`); },
   lwOne: t => { keepNote(+t.dataset.i); UI.lw1 = t.dataset.v === '1'; A.lineSheet({ dataset: { i: t.dataset.i, keep: 1 } }); },
+  lpor: t => { const i = +t.dataset.i, v = +t.dataset.v; keepNote(i); mut(() => setPor(ck().lines, i, v, UI.lw1)); closeSheet(); toast((ck().lines[UI.lw1 ? i + 1 : i] || ck().lines[i]).n + ' · ' + porTxt(v)); },
   lw: t => { const i = +t.dataset.i; keepNote(i); let who; mut(() => { const c = ck(); who = people(c)[+t.dataset.w] || null; assignLine(c, i, who, UI.lw1); }); closeSheet(); toast(who ? who + ' adına yazıldı' : 'Ortak ürün yapıldı'); },
   lwNew: t => { const i = +t.dataset.i; keepNote(i); const n = prompt('Kişinin adı', ''); if (n === null) return; let who; mut(() => { const c = ck(); who = addPerson(c, n) || people(c).find(p => p.toLocaleLowerCase('tr') === n.trim().toLocaleLowerCase('tr')); if (who) assignLine(c, i, who, UI.lw1); }); if (who) UI.who = { ck: ck().id, n: who }; closeSheet(); render(); if (who) toast(who + ' adına yazıldı'); },
   actWho: t => { const c = ck(), p = people(c)[+t.dataset.i]; UI.who = p ? { ck: c.id, n: p } : null; UI.keepScroll = true; render(); },

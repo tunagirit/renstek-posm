@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [1.3.0] – 2026-12-15
+
+### Eklenenler
+- **Porsiyon:** ürüne dokununca açılan pencerede **½, 1, 1,5, 2 porsiyon** seçilir, fiyat porsiyona göre hesaplanır; birden fazla adetli satırda yalnızca 1 adedinin porsiyonu değiştirilebilir
+- **Android uygulaması:** `renstek-posm-<sürüm>.apk` ile POSM telefona uygulama olarak kurulur (Rust/Tauri). İlk açılışta sunucu Wi-Fi'da otomatik aranır ya da IP adresi yazılır; adres saklanır. Dosya Renstek Server ana sayfasındaki **Cihaz uygulamaları** bölümünden indirilebilir
+- Profil → **Sunucu ayarları**: bağlı sunucuyu değiştirir
+
 ## [1.2.0] – 2026-12-15
 
 ### Eklenenler
