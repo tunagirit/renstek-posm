@@ -147,8 +147,8 @@ button:disabled{opacity:.55;cursor:default}
     let un = null;
     try {
       if (window.__TAURI__ && window.__TAURI__.event) un = await window.__TAURI__.event.listen('update-progress', e => prog(e.payload));
-      await invoke('update_install', { url: u.url });
-      umsg('Kuruluyor… Uygulama kurulumdan sonra kendiliğinden yeniden açılır.', 'info');
+      const m = await invoke('update_install', { url: u.url });
+      prog(100); umsg(m || 'Kuruluyor…', 'info'); $('uLater').disabled = false;
     } catch (e) { fail(String(e)); }
     finally { if (un) un(); }
   }

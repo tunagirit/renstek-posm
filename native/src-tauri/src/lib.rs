@@ -105,15 +105,23 @@ async fn scan(port: Option<u16>) -> Vec<Found> {
     found
 }
 
-/// Bu cihazın kurulum dosyası türü (sunucudaki /api/apps "platform" alanı)
-const PLATFORM: &str = if cfg!(target_os = "android") { "android" } else if cfg!(windows) { "windows" } else { "other" };
+/// Bu cihazın kurulum dosyası türü (sunucudaki /api/apps "platform" alanı):
+/// android (.apk), windows (-setup.exe), macos (.dmg), linux (.AppImage), linux-deb (.deb, kendiliğinden güncellenemez)
+fn platform() -> &'static str {
+    if cfg!(target_os = "android") { "android" }
+    else if cfg!(target_os = "ios") { "ios" }
+    else if cfg!(windows) { "windows" }
+    else if cfg!(target_os = "macos") { "macos" }
+    else if cfg!(target_os = "linux") { if std::env::var_os("APPIMAGE").is_some() { "linux" } else { "linux-deb" } }
+    else { "other" }
+}
 
 fn version(app: &AppHandle) -> String { app.package_info().version.to_string() }
 
 /// Uygulama bilgisi (bağlantı ekranı için).
 #[tauri::command]
 fn info(app: AppHandle) -> serde_json::Value {
-    serde_json::json!({ "app": APP, "version": version(&app), "port": DEFAULT_PORT, "platform": PLATFORM })
+    serde_json::json!({ "app": APP, "version": version(&app), "port": DEFAULT_PORT, "platform": platform() })
 }
 
 /// "1.10.2" > "1.9.0"
@@ -137,14 +145,14 @@ async fn update_check(app: AppHandle, server: String) -> Result<Option<Update>, 
     let base = server.trim().trim_end_matches('/').to_string();
     let base = if base.starts_with("http://") || base.starts_with("https://") { base } else { format!("http://{base}") };
     let best = list.iter()
-        .filter(|x| x["app"] == short && x["platform"] == PLATFORM)
+        .filter(|x| x["app"] == short && x["platform"] == platform())
         .filter_map(|x| Some((x["version"].as_str()?.to_string(), x["url"].as_str()?.to_string(), x["size"].as_u64().unwrap_or(0))))
         .max_by(|a, b| if newer(&a.0, &b.0) { std::cmp::Ordering::Greater } else if newer(&b.0, &a.0) { std::cmp::Ordering::Less } else { std::cmp::Ordering::Equal });
     Ok(best.filter(|b| newer(&b.0, &cur)).map(|(version, url, size)| Update { current: cur, version, url: format!("{base}{url}"), size }))
 }
 
 /// Dosyayı HTTP/1.0 ile indirir; ilerlemeyi "update-progress" olayıyla (0–100) bildirir.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux", target_os = "macos")), allow(dead_code))]
 async fn download(app: &AppHandle, url: &str, to: &std::path::Path) -> Result<(), String> {
     let rest = url.strip_prefix("http://").ok_or("Yalnızca http adresleri desteklenir")?;
     let (host, path) = rest.split_once('/').map(|(h, p)| (h, format!("/{p}"))).unwrap_or((rest, "/".into()));
@@ -174,19 +182,41 @@ async fn download(app: &AppHandle, url: &str, to: &std::path::Path) -> Result<()
     Ok(())
 }
 
-/// Windows: yeni kurulum dosyasını indirir, sessiz-ilerlemeli (/P) kurar, kurulum bitince uygulamayı yeniden açar (/R).
+/// Yeni sürümü indirip kurar; ekranda gösterilecek bilgiyi döndürür.
+/// Windows: kurulum sessiz-ilerlemeli (/P) çalışır, bitince uygulamayı yeniden açar (/R).
+/// Linux (AppImage): dosya yenisiyle değiştirilir, uygulama yeniden açılır.
+/// macOS: disk görüntüsü (.dmg) açılır, uygulama Uygulamalar klasörüne sürüklenir.
 /// Android'de kurulum Kotlin tarafında (window.RenstekAndroid.install) yapılır.
 #[tauri::command]
-async fn update_install(app: AppHandle, url: String) -> Result<(), String> {
+async fn update_install(app: AppHandle, url: String) -> Result<String, String> {
     #[cfg(windows)]
     {
         let file = std::env::temp_dir().join(format!("{APP}-update-setup.exe"));
         download(&app, &url, &file).await?;
         std::process::Command::new(&file).args(["/P", "/R", "/UPDATE"]).spawn().map_err(|e| format!("Kurulum başlatılamadı: {e}"))?;
         app.exit(0);
-        Ok(())
+        Ok("Kuruluyor… Uygulama kurulumdan sonra kendiliğinden yeniden açılır.".into())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let target = std::env::var("APPIMAGE").map_err(|_| "Bu kurulum (deb paketi) kendiliğinden güncellenemez: yeni sürümü sunucunun ana sayfasından indirip kurun".to_string())?;
+        let tmp = std::path::PathBuf::from(format!("{target}.yeni"));
+        download(&app, &url, &tmp).await?;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, &target).map_err(|e| format!("Dosya değiştirilemedi: {e}"))?;
+        std::process::Command::new(&target).spawn().map_err(|e| format!("Yeni sürüm açılamadı: {e}"))?;
+        app.exit(0);
+        Ok("Yeniden açılıyor…".into())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let file = std::env::temp_dir().join(format!("{APP}-update.dmg"));
+        download(&app, &url, &file).await?;
+        std::process::Command::new("open").arg(&file).spawn().map_err(|e| format!("Disk görüntüsü açılamadı: {e}"))?;
+        Ok("Açılan pencerede uygulamayı <b>Uygulamalar</b> klasörüne sürükleyip eskisini değiştirin, sonra uygulamayı kapatıp yeniden açın.".into())
+    }
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     { let _ = (app, url); Err("Bu cihazda otomatik kurulum yok; dosyayı sunucunun ana sayfasından indirin".into()) }
 }
 
@@ -200,7 +230,7 @@ pub fn run() {
             // Sunucudan açılan sayfalar "Sunucu ayarları"na dönebilsin diye her sayfaya eklenir
             let init = format!(
                 "window.RENSTEK_SHELL = Object.freeze({{ url: {:?}, app: {:?}, version: {:?}, platform: {:?}, settings() {{ location.href = {:?}; }}, update() {{ location.href = {:?}; }} }});",
-                format!("{shell}#ayarlar"), APP, version(app.handle()), PLATFORM, format!("{shell}#ayarlar"), format!("{shell}#guncelle")
+                format!("{shell}#ayarlar"), APP, version(app.handle()), platform(), format!("{shell}#ayarlar"), format!("{shell}#guncelle")
             );
             let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).initialization_script(&init);
             #[cfg(desktop)]

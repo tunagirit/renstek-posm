@@ -18,7 +18,7 @@
     // Yeni sürüm bildirimi: sunucuda bu uygulamanın daha yeni kurulum dosyası varsa (açılışta ve yarım saatte bir)
     var newer = function (a, b) { a = a.split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; };
     var shown = false, check = function () {
-      if (shown || !shell.update || (shell.platform !== 'android' && shell.platform !== 'windows')) return;
+      if (shown || !shell.update || !/^(android|windows|macos|linux)$/.test(shell.platform)) return;
       var short = String(shell.app || '').replace(/^renstek-/, '');
       fetch('/api/apps', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
         var best = null;
