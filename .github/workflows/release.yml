@@ -92,6 +92,12 @@ jobs:
           set -euo pipefail
           npx tauri android init --ci
           npx tauri icon src-tauri/icons/icon.png
+          # Uygulama içinden güncelleme: kendi MainActivity'miz + APK kurma izni
+          act="$(find src-tauri/gen/android/app/src/main -name MainActivity.kt)"
+          cp android/MainActivity.kt "$act"
+          man=src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' "$man"
+          grep -q REQUEST_INSTALL_PACKAGES "$man" && grep -q fileprovider "$man" && grep -q RenstekAndroid "$act"
           # Sunucu yerel ağda http:// ile çalışır → şifresiz trafiğe izin ver
           gradle=src-tauri/gen/android/app/build.gradle.kts
           sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$gradle"

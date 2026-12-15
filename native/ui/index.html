@@ -37,6 +37,12 @@ button:disabled{opacity:.55;cursor:default}
 .srv .go{margin-left:auto;color:var(--pri);font-weight:650}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+.new{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--pri);border-radius:6px;padding:2px 7px;margin-bottom:8px}
+.uc{margin-top:12px;display:flex;align-items:center;gap:12px}
+.uc .t{flex:1;font-size:13.5px;color:var(--mute)}
+.uc button{min-height:40px;font-size:14px;flex:none}
 .big{text-align:center;padding:26px 18px}
 .big .spin{width:28px;height:28px;border-width:3px;color:var(--pri);margin:0 0 12px}
 .foot{text-align:center;color:var(--mute);font-size:12px;margin-top:16px}
@@ -68,6 +74,19 @@ button:disabled{opacity:.55;cursor:default}
     <div class="list" id="list"></div>
   </div>
 
+  <!-- yeni sürüm -->
+  <div class="card" id="upd" hidden>
+    <span class="new">Yeni sürüm</span>
+    <b style="font-size:17px;display:block" id="uTitle"></b>
+    <div class="sub" id="uSub" style="margin-top:4px"></div>
+    <div class="bar" id="uBar" hidden><i id="uFill"></i></div>
+    <div class="msg" id="uMsg"></div>
+    <div class="row"><button class="pri" id="uGo">Güncelle</button><button class="sec" id="uLater">Sonra</button></div>
+  </div>
+
+  <!-- güncellemeleri kontrol et (sunucu ayarları sayfasında) -->
+  <div class="card uc" id="uChk" hidden><span class="t" id="uChkT"></span><button class="sec" id="uChkB">Güncellemeleri kontrol et</button></div>
+
   <div class="foot" id="foot"></div>
 </main>
 <script>
@@ -78,7 +97,8 @@ button:disabled{opacity:.55;cursor:default}
   const KEY = 'renstek-server-url';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let APP = 'renstek-posm';
-  const show = id => ['connecting', 'down', 'form'].forEach(x => $(x).hidden = x !== id);
+  const show = id => { ['connecting', 'down', 'form', 'upd'].forEach(x => $(x).hidden = x !== id); $('uChk').hidden = id !== 'form'; };
+  let VER = '', PLATFORM = '';
   const msg = (t, cls) => { const m = $('msg'); m.className = 'msg' + (t ? ' ' + cls : ''); m.innerHTML = t || ''; };
   const hostOf = u => u.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const open = url => { localStorage.setItem(KEY, url); location.href = url + '/' + APP + '/'; };
@@ -88,8 +108,60 @@ button:disabled{opacity:.55;cursor:default}
   const wait = ms => new Promise(r => setTimeout(r, ms));
   async function tryOpen(url) {
     cancelled = false; show('connecting'); $('cUrl').textContent = hostOf(url);
-    try { const [f] = await Promise.all([invoke('check', { addr: url }), wait(900)]); if (!cancelled) open(f.url); }
-    catch (e) { if (!cancelled) { show('down'); $('dUrl').textContent = hostOf(url); } }
+    let f;
+    try { [f] = await Promise.all([invoke('check', { addr: url }), wait(900)]); }
+    catch (e) { if (!cancelled) { show('down'); $('dUrl').textContent = hostOf(url); } return; }
+    if (cancelled) return;
+    // açılışta yeni sürüm var mı? ("Sonra" denen sürüm bir daha otomatik sorulmaz)
+    const u = await invoke('update_check', { server: f.url }).catch(() => null);
+    if (cancelled) return;
+    if (u && localStorage.getItem(SKIP) !== u.version) showUpdate(u, () => { localStorage.setItem(SKIP, u.version); open(f.url); });
+    else open(f.url);
+  }
+
+  /* ---------- güncelleme ---------- */
+  const SKIP = 'renstek-update-skip';
+  const mb = n => n ? ' · ' + (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : '';
+  const umsg = (t, cls) => { const m = $('uMsg'); m.className = 'msg' + (t ? ' ' + cls : ''); m.innerHTML = t || ''; };
+  const prog = p => { $('uBar').hidden = false; $('uFill').style.width = Math.max(2, Math.min(100, p)) + '%'; };
+  function showUpdate(u, later) {
+    show('upd'); umsg(''); $('uBar').hidden = true; $('uGo').disabled = false; $('uLater').disabled = false;
+    $('uTitle').textContent = `${document.title} v${u.version} hazır`;
+    $('uSub').textContent = `Bu cihazdaki sürüm v${u.current}${mb(u.size)}. Siparişler ve ayarlar korunur.`;
+    $('uGo').onclick = () => install(u);
+    $('uLater').onclick = later;
+  }
+  async function install(u) {
+    $('uGo').disabled = true; $('uLater').disabled = true; prog(0); umsg('<span class="spin"></span>İndiriliyor…', 'info');
+    const fail = m => { umsg(esc(m), 'err'); $('uGo').disabled = false; $('uLater').disabled = false; $('uGo').textContent = 'Tekrar dene'; };
+    if (window.RenstekAndroid) {
+      // Android: APK uygulamanın içinde indirilir, sistemin kurulum ekranı açılır
+      window.renstekUpdateProgress = (p, done) => {
+        prog(p);
+        if (done) { umsg('Kurulum ekranı açıldı: <b>Güncelle</b>\'ye dokunun. İlk seferde "Bu kaynaktan izin ver" onayı istenebilir.', 'info'); $('uLater').disabled = false; $('uGo').disabled = false; $('uGo').textContent = 'Tekrar aç'; }
+      };
+      window.renstekUpdateError = fail;
+      try { window.RenstekAndroid.install(u.url); } catch (e) { fail(String(e)); }
+      return;
+    }
+    let un = null;
+    try {
+      if (window.__TAURI__ && window.__TAURI__.event) un = await window.__TAURI__.event.listen('update-progress', e => prog(e.payload));
+      await invoke('update_install', { url: u.url });
+      umsg('Kuruluyor… Uygulama kurulumdan sonra kendiliğinden yeniden açılır.', 'info');
+    } catch (e) { fail(String(e)); }
+    finally { if (un) un(); }
+  }
+  async function checkUpdates(auto) {
+    const server = localStorage.getItem(KEY) || $('addr').value.trim();
+    if (!server) { $('uChkT').textContent = 'Önce sunucuya bağlanın.'; return; }
+    $('uChkB').disabled = true; $('uChkT').innerHTML = '<span class="spin"></span>Denetleniyor…';
+    try {
+      const u = await invoke('update_check', { server });
+      if (u) showUpdate(u, () => { form(); $('uChkT').textContent = `v${u.version} kurulmadı · bu cihaz v${u.current}`; });
+      else { if (auto && localStorage.getItem(KEY)) { tryOpen(localStorage.getItem(KEY)); return; } $('uChkT').textContent = `Uygulama güncel · v${VER}`; }
+    } catch (e) { $('uChkT').textContent = String(e); }
+    finally { $('uChkB').disabled = false; }
   }
   async function connect() {
     const v = $('addr').value.trim(); if (!v) { msg('Sunucu adresini yazın (ör. 192.168.1.40)', 'err'); $('addr').focus(); return; }
@@ -114,7 +186,7 @@ button:disabled{opacity:.55;cursor:default}
   function form() {
     show('form'); const saved = localStorage.getItem(KEY);
     if (saved && !$('addr').value) $('addr').value = hostOf(saved);
-    msg(''); setTimeout(() => $('addr').focus(), 50);
+    msg(''); $('uChkT').textContent = VER ? 'Uygulama v' + VER : ''; setTimeout(() => $('addr').focus(), 50);
   }
 
   $('connect').onclick = connect; $('scan').onclick = scan;
@@ -122,11 +194,14 @@ button:disabled{opacity:.55;cursor:default}
   $('retry').onclick = () => tryOpen(localStorage.getItem(KEY));
   $('change').onclick = form;
   $('cancel').onclick = () => { cancelled = true; form(); };
-  invoke('info').then(i => { APP = i.app; $('foot').textContent = 'Renstek POSM v' + i.version; }).catch(() => {});
+  $('uChkB').onclick = () => checkUpdates(false);
+  invoke('info').then(i => { APP = i.app; VER = i.version; PLATFORM = i.platform; $('foot').textContent = 'Renstek POSM v' + i.version; if (!$('uChk').hidden && !$('uChkT').textContent) $('uChkT').textContent = 'Uygulama v' + VER; }).catch(() => {});
 
   // #ayarlar: uygulamanın içinden "Sunucu ayarları" ile gelindi → formu göster
+  // #guncelle: uygulamanın içindeki "Yeni sürüm" bildiriminden gelindi → hemen denetle
   const saved = localStorage.getItem(KEY);
-  if (location.hash === '#ayarlar' || !saved) form();
+  if (location.hash === '#guncelle' && saved) { form(); checkUpdates(true); }
+  else if (location.hash === '#ayarlar' || !saved) form();
   else tryOpen(saved);
 })();
 </script>

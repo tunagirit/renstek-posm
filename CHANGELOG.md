@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü
 
+## [1.3.1] – 2026-12-15
+
+### Eklenenler
+- **Uygulama içinden güncelleme:** sunucuya yeni sürüm gelince (sunucuda `update.sh`) uygulama açılışta **Yeni sürüm bulundu** der; **Güncelle**'ye dokununca yeni APK uygulamanın içinde indirilir ve Android'in kurulum ekranı açılır, ayarlar ve kayıtlı sunucu korunur. Uygulama açıkken de yarım saatte bir denetlenir, üstte bildirim çıkar
+- Profil → Sunucu ayarları → **Güncellemeleri kontrol et**
+
 ## [1.3.0] – 2026-12-15
 
 ### Eklenenler
