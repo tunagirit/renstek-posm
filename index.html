@@ -126,6 +126,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ln .t span{display:block;font-size:12px;color:var(--on-surface-v)}
 .ln .t span i{color:var(--amber);font-style:normal}
 .ln .a{font-weight:600;font-size:14px}
+.who{display:inline-block;padding:0 6px;border-radius:4px;background:var(--primary-container);color:var(--on-primary-container);font-size:11px;font-weight:650;margin-right:4px;font-style:normal}
+.pchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;align-items:center}
+.pchips .chip.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.pchips .chip small{font-size:11.5px;opacity:.8}
+.pchips .chip.add{border-style:dashed}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);border:var(--border);background:var(--s-low);margin-top:6px}
+.prow b{flex:1;font-weight:550}
 .sumrow{display:flex;justify-content:space-between;align-items:baseline;padding:12px 4px 0}
 .sumrow b{font-size:22px;font-weight:650;letter-spacing:-.02em}
 .bar{padding:10px 14px calc(var(--sab) + 10px);background:var(--s-low);border-top:var(--border);display:flex;gap:8px}
@@ -460,7 +467,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -532,7 +539,39 @@ const siz = w => { const s = String(w).trim().toLocaleLowerCase('tr'), m = s.mat
 const capTr = s => s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : s;
 const rmText = l => l.rm && l.rm.length ? capTr(l.rm.map(siz).join(', ')) : '';
 const modsText = l => [l.v && l.v.length ? l.v.join(', ') : '', rmText(l)].filter(Boolean).join(' · ');
-const plainLine = (l, p, v) => l.pid === p.id && !l.sent && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|');
+const plainLine = (l, p, v, w) => l.pid === p.id && !l.sent && !l.note && !(l.rm && l.rm.length) && (l.v || []).join('|') === (v || []).join('|') && (l.who || null) === (w || null);
+/* ---------- kişiye göre hesap: ck.people = isimler, satır l.who = kişi (yoksa ortak) ---------- */
+const people = ck => ck.people || [];
+const whoOf = (ck, l) => l.who && people(ck).includes(l.who) ? l.who : null;
+const sameWho = (ck, l, w) => whoOf(ck, l) === (w || null);
+/* kişinin payı: kendi ürünleri + ortak ürünlerin eşit payı; indirim ve servis oranlı yansır */
+function shareOf(ck, who) {
+  const t = totals(ck), ps = people(ck); if (!t.gross || !ps.length) return 0;
+  let own = 0, shared = 0;
+  ck.lines.forEach(l => { const v = l.price * l.qty, w = whoOf(ck, l); if (!w) shared += v; else if (w === who) own += v; });
+  return r2((own + shared / ps.length) * t.total / t.gross);
+}
+const paidBy = (ck, who) => r2((ck.pays || []).filter(p => p.who === who).reduce((a, p) => a + p.amt, 0));
+/* kişinin kalan borcu; son ödeyecek kişi kuruş farkı dahil kalanın tamamını öder */
+function dueOf(ck, who) {
+  const rest = r2(totals(ck).total - (ck.pays || []).reduce((a, p) => a + p.amt, 0));
+  const open = people(ck).filter(p => shareOf(ck, p) - paidBy(ck, p) > 0.009);
+  if (open.length === 1 && open[0] === who) return Math.max(0, rest);
+  return Math.max(0, Math.min(rest, r2(shareOf(ck, who) - paidBy(ck, who))));
+}
+function addPerson(ck, name) {
+  const ps = ck.people = ck.people || []; name = (name || '').trim().slice(0, 20);
+  if (!name) { let i = ps.length + 1; while (ps.includes('Kişi ' + i)) i++; name = 'Kişi ' + i; }
+  if (ps.some(p => p.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return null;
+  ps.push(name); return name;
+}
+function delPerson(ck, name) { ck.people = people(ck).filter(p => p !== name); ck.lines.forEach(l => { if (l.who === name) delete l.who; }); if (!ck.people.length) delete ck.people; }
+/* satırı kişiye yaz; 'one' ise yalnızca 1 adedi ayrı satır olarak */
+function assignLine(ck, i, who, one) {
+  const l = ck.lines[i]; if (!l) return;
+  if (one && l.qty > 1) { l.qty--; const n = { ...l, qty: 1 }; if (who) n.who = who; else delete n.who; ck.lines.splice(i + 1, 0, n); return; }
+  if (who) l.who = who; else delete l.who;
+}
 
 /* ortada açılan, arkası bulanık pencere */
 function pop(html) { $('#pop').innerHTML = html; $('#popw').classList.add('open'); }
@@ -744,12 +783,13 @@ function profileView() {
 
 function orderView() {
   const c = ck(), t = totals(c), pend = c.lines.filter(l => !l.sent), pendQ = pend.reduce((a, l) => a + l.qty, 0);
-  const lineHtml = (l, i) => `<div class="ln${l.sent ? '' : ' new'}" data-a="lineSheet" data-i="${i}" style="cursor:pointer"><span class="q num">${l.qty}</span><span class="t"><b>${esc(l.n)}</b><span>${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${modsText(l) ? ' · <em class="mods">' + esc(modsText(l)) + '</em>' : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</span></span><span class="a num">${money(l.price * l.qty)}</span></div>`;
+  const lineHtml = (l, i) => `<div class="ln${l.sent ? '' : ' new'}" data-a="lineSheet" data-i="${i}" style="cursor:pointer"><span class="q num">${l.qty}</span><span class="t"><b>${esc(l.n)}</b><span>${whoOf(c, l) ? '<em class="who">' + esc(whoOf(c, l)) + '</em>' : ''}${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${modsText(l) ? ' · <em class="mods">' + esc(modsText(l)) + '</em>' : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</span></span><span class="a num">${money(l.price * l.qty)}</span></div>`;
   const sent = c.lines.map((l, i) => [l, i]).filter(([l]) => l.sent), neu = c.lines.map((l, i) => [l, i]).filter(([l]) => !l.sent);
   return `<header class="top"><button class="ibtn" data-a="back" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>${title(c)}${c.bill ? ' <span class="tag t-amb">Hesap istendi</span>' : ''}</h1><div class="sub">${outlet(c.outlet).n} · ${c.covers} kişi · ${esc(first(c.staff))} · ${dur(c.opened)}${c.guest ? ' · ' + esc(c.guest) : ''}</div></div>
     <button class="ibtn" data-a="ckMenu">${ic('more')}</button></header>
     <div class="body">
       ${c.staff !== UI.user ? `<div class="tag t-mute" style="height:auto;padding:8px 10px;margin-bottom:10px;white-space:normal;display:flex">Bu masa ${esc(c.staff)} tarafından açıldı.</div>` : ''}
+      ${pchipsHtml(c)}
       ${neu.length ? `<div class="sect" style="margin-top:4px">Yeni · gönderilmedi</div><div class="lines">${neu.map(([l, i]) => lineHtml(l, i)).join('')}</div>` : ''}
       ${sent.length ? `<div class="sect">Mutfağa gidenler</div><div class="lines">${sent.map(([l, i]) => lineHtml(l, i)).join('')}</div>` : ''}
       ${c.lines.length ? '' : `<div class="empty" style="margin-top:4px">Henüz ürün yok.<br>Aşağıdan ürün ekleyin.</div>`}
@@ -761,20 +801,38 @@ function orderView() {
 function pickView() {
   const c = ck(), q = UI.q.trim().toLocaleLowerCase('tr');
   const list = S.prods.filter(p => (UI.cat === 'all' || p.cat === UI.cat) && (!q || p.n.toLocaleLowerCase('tr').includes(q)));
-  const pq = id => c.lines.filter(l => l.pid === id && !l.sent).reduce((a, l) => a + l.qty, 0);
+  const w = actWho(c), pq = id => c.lines.filter(l => l.pid === id && !l.sent && sameWho(c, l, w)).reduce((a, l) => a + l.qty, 0);
   const pendQ = c.lines.filter(l => !l.sent).reduce((a, l) => a + l.qty, 0);
-  return `<header class="top"><button class="ibtn" data-a="unpick" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>Ürün ekle</h1><div class="sub">${title(c)} · ${pendQ} yeni ürün</div></div></header>
+  return `<header class="top"><button class="ibtn" data-a="unpick" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>Ürün ekle${w ? ' · ' + esc(w) : ''}</h1><div class="sub">${title(c)} · ${pendQ} yeni ürün</div></div></header>
     <div style="padding:12px 14px 8px;background:var(--s-low);border-bottom:var(--border)"><label class="search">${ic('search', 's')}<input id="q" placeholder="Ürün ara…" value="${esc(UI.q)}" autocomplete="off" enterkeyhint="search"></label>
-      <div class="chips" style="margin-top:10px"><button class="chip${UI.cat === 'all' ? ' on' : ''}" data-a="cat" data-c="all">Tümü</button>${S.cats.map(x => `<button class="chip${UI.cat === x.id ? ' on' : ''}" data-a="cat" data-c="${x.id}"><i style="background:${x.c}"></i>${esc(x.n)}</button>`).join('')}</div></div>
+      <div class="chips" style="margin-top:10px"><button class="chip${UI.cat === 'all' ? ' on' : ''}" data-a="cat" data-c="all">Tümü</button>${S.cats.map(x => `<button class="chip${UI.cat === x.id ? ' on' : ''}" data-a="cat" data-c="${x.id}"><i style="background:${x.c}"></i>${esc(x.n)}</button>`).join('')}</div>${people(c).length ? `<div style="margin-top:8px">${pchipsHtml(c, true)}</div>` : ''}</div>
     <div class="body">${list.length ? `<div class="plist">${list.map(p => { const n = pq(p.id); return `<div class="pi${p.on ? '' : ' off'}" style="--pc:${cat(p.cat).c}"><span class="t" ${p.on ? `data-a="inc" data-id="${p.id}"` : ''}><b>${esc(p.n)}</b><span class="num">${money(p.price)}${p.on ? '' : ' · tükendi'}</span></span>
       ${p.on ? `<span class="step">${n ? `<button data-a="dec" data-id="${p.id}">−</button><span class="num">${n}</span>` : ''}<button class="add" data-a="inc" data-id="${p.id}">+</button></span>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">Ürün bulunamadı</div>'}</div>
     <div class="bar"><button class="btn btn-tonal" data-a="unpick">Tamam</button><button class="btn btn-filled" data-a="send" ${pendQ ? '' : 'disabled'}>${ic('chef', 's')} Mutfağa gönder${pendQ ? ' (' + pendQ + ')' : ''}</button></div>`;
 }
 
+/* yeni ürünlerin yazılacağı kişi */
+const actWho = c => c && UI.who && UI.who.ck === c.id && people(c).includes(UI.who.n) ? UI.who.n : null;
+function pchipsHtml(c, compact) {
+  const ps = people(c), w = actWho(c);
+  if (!ps.length) return compact ? '' : `<div class="pchips"><button class="chip add" data-a="peopleSheet">${ic('users', 's')} Kişilere ayır</button><span class="muted" style="font-size:12.5px">Ürünleri isimle yazın</span></div>`;
+  return `<div class="pchips">${compact ? '<span class="muted" style="font-size:12.5px;flex:none">Kime:</span>' : ''}<button class="chip${w ? '' : ' on'}" data-a="actWho" data-i="-1">Ortak</button>
+    ${ps.map((p, i) => `<button class="chip${w === p ? ' on' : ''}" data-a="actWho" data-i="${i}">${esc(p)}${compact ? '' : ` <small class="num">${money(shareOf(c, p))}</small>`}</button>`).join('')}
+    <button class="chip add" data-a="peopleSheet" aria-label="Kişileri düzenle">${ic('plus', 's')}</button></div>`;
+}
+function peopleSheet() {
+  const c = ck(), ps = people(c);
+  sheet(`<h2>Kişiler · ${title(c)}</h2><div class="muted" style="font-size:13.5px">Ürünleri isimle kişilere yazın; kasada kişi kişi ödenir</div>
+    <div style="display:flex;gap:8px;margin-top:14px"><input id="pName" class="xin" placeholder="İsim (boş: Kişi ${ps.length + 1})" maxlength="20" autocomplete="off" enterkeyhint="done" style="font-size:16px"><button class="btn btn-filled" data-a="pAdd" style="flex:none">${ic('plus', 's')} Ekle</button></div>
+    ${!ps.length && c.covers > 1 ? `<button class="btn btn-tonal btn-block" data-a="pCovers" style="margin-top:10px">${c.covers} kişiyi oluştur (Kişi 1–${c.covers})</button>` : ''}
+    <div style="margin-top:8px">${ps.map((p, i) => { const n = c.lines.filter(l => whoOf(c, l) === p).reduce((a, l) => a + l.qty, 0); return `<div class="prow"><b>${esc(p)}</b><span class="muted num" style="font-size:13px">${n} ürün · ${money2(shareOf(c, p))}</span><button class="ibtn" data-a="pDel" data-i="${i}" aria-label="Kaldır">${ic('trash', 's')}</button></div>`; }).join('')}</div>
+    ${ps.length ? '<p class="muted" style="font-size:12.5px;margin:10px 2px 0">Kişiye yazılmayan ürünler ortaktır ve kişilere eşit bölünür.</p>' : ''}
+    <button class="btn btn-filled btn-block" data-a="sheetClose" style="margin-top:14px">Tamam</button>`);
+}
 function addLine(p, v) {
   UI.keepScroll = true;
-  mut(() => { const c = ck(), ex = c.lines.find(l => plainLine(l, p, v));
-    if (ex) ex.qty++; else { const l = { pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false, by: UI.user }; if (v && v.length) l.v = v; c.lines.push(l); }
+  mut(() => { const c = ck(), w = actWho(c), ex = c.lines.find(l => plainLine(l, p, v, w));
+    if (ex) ex.qty++; else { const l = { pid: p.id, n: p.n, price: p.price, cat: p.cat, qty: 1, note: '', sent: false, by: UI.user }; if (v && v.length) l.v = v; if (w) l.who = w; c.lines.push(l); }
     c.bill = false; });
   if (navigator.vibrate) navigator.vibrate(8);
 }
@@ -834,16 +892,28 @@ const A = {
   ingOne: t => { UI.ip.one = t.dataset.v === '1'; const l = ck().lines[UI.ip.i]; pop(ingPopHtml(l, prod(l.pid), UI.ip)); },
   ingSave: () => { const { i, rm, one } = UI.ip, l = ck().lines[i], name = l.n; mut(() => applyIng(ck().lines, i, rm, one)); closePop(); closeSheet();
     toast(rm.length ? `${one && l.qty > 1 ? '1× ' : ''}${name} · ${rmText({ rm })}` : name + ' · tüm malzemelerle'); },
-  dec: t => { UI.keepScroll = true; mut(() => { const c = ck(), ls = c.lines.filter(l => l.pid === t.dataset.id && !l.sent), l = ls[ls.length - 1]; if (!l) return; if (--l.qty < 1) c.lines.splice(c.lines.indexOf(l), 1); }); },
+  dec: t => { UI.keepScroll = true; mut(() => { const c = ck(), w = actWho(c), ls = c.lines.filter(l => l.pid === t.dataset.id && !l.sent && sameWho(c, l, w)), l = ls[ls.length - 1]; if (!l) return; if (--l.qty < 1) c.lines.splice(c.lines.indexOf(l), 1); }); },
   send: () => { let n = 0; mut(() => { ck().lines.forEach(l => { if (!l.sent) { l.sent = true; n += l.qty; } }); }); UI.pick = false; render(); toast(n + ' ürün mutfağa / bara gönderildi'); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); },
-  lineSheet: t => { const i = +t.dataset.i, l = ck().lines[i];
+  lineSheet: t => { const i = +t.dataset.i, l = ck().lines[i]; if (!t.dataset.keep) UI.lw1 = false;
     const p = prod(l.pid), canIng = !l.sent && p && p.ing && p.ing.length;
     sheet(`<h2>${esc(l.n)}</h2><div class="muted" style="font-size:13.5px">${money(l.price)}${l.v && l.v.length ? ' · <b class="mods">' + esc(l.v.join(', ')) + '</b>' : ''} · ${l.sent ? 'mutfağa gitti' : 'gönderilmedi'}</div>
       ${l.sent ? '' : `<div class="between" style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><b style="font-weight:550">Adet</b><span class="step"><button data-a="lq" data-i="${i}" data-d="-1">−</button><span class="num" id="lqv">${l.qty}</span><button data-a="lq" data-i="${i}" data-d="1">+</button></span></div>`}
+      <div class="sect" style="margin-top:16px">Kime yazılsın?</div>
+      ${l.qty > 1 ? `<div class="pseg" style="margin:0 0 8px"><button class="${UI.lw1 ? 'on' : ''}" data-a="lwOne" data-i="${i}" data-v="1">Yalnızca 1 adedi</button><button class="${UI.lw1 ? '' : 'on'}" data-a="lwOne" data-i="${i}" data-v="0">${l.qty} adedin hepsi</button></div>` : ''}
+      <div class="pchips" style="flex-wrap:wrap"><button class="chip${whoOf(ck(), l) ? '' : ' on'}" data-a="lw" data-i="${i}" data-w="-1">Ortak</button>${people(ck()).map((p, k) => `<button class="chip${whoOf(ck(), l) === p ? ' on' : ''}" data-a="lw" data-i="${i}" data-w="${k}">${esc(p)}</button>`).join('')}<button class="chip add" data-a="lwNew" data-i="${i}">${ic('plus', 's')} Yeni kişi</button></div>
       ${canIng ? `<button class="opt" data-a="ingPop" data-i="${i}" style="margin-top:14px">${ic('layers')}<span class="t"><b>Malzemeler</b><span${l.rm && l.rm.length ? ' class="mods"' : ''}>${l.rm && l.rm.length ? esc(rmText(l)) : 'Tüm malzemelerle · çıkarmak için dokunun'}</span></span></button>` : ''}
       <div class="sect" style="margin-top:16px">Mutfak notu</div><div class="qnotes">${NOTES.map(n => `<button class="chip" data-a="qn" data-n="${n}">${n}</button>`).join('')}</div>
       <textarea class="note" id="note" placeholder="Not yazın…">${esc(l.note)}</textarea>
       <div class="acts"><button class="btn btn-filled" data-a="saveLine" data-i="${i}">Kaydet</button><button class="btn btn-err" data-a="delLine" data-i="${i}">${ic('trash', 's')} ${l.sent ? 'İptal et' : 'Sil'}</button></div>`); },
+  lwOne: t => { keepNote(+t.dataset.i); UI.lw1 = t.dataset.v === '1'; A.lineSheet({ dataset: { i: t.dataset.i, keep: 1 } }); },
+  lw: t => { const i = +t.dataset.i; keepNote(i); let who; mut(() => { const c = ck(); who = people(c)[+t.dataset.w] || null; assignLine(c, i, who, UI.lw1); }); closeSheet(); toast(who ? who + ' adına yazıldı' : 'Ortak ürün yapıldı'); },
+  lwNew: t => { const i = +t.dataset.i; keepNote(i); const n = prompt('Kişinin adı', ''); if (n === null) return; let who; mut(() => { const c = ck(); who = addPerson(c, n) || people(c).find(p => p.toLocaleLowerCase('tr') === n.trim().toLocaleLowerCase('tr')); if (who) assignLine(c, i, who, UI.lw1); }); if (who) UI.who = { ck: ck().id, n: who }; closeSheet(); render(); if (who) toast(who + ' adına yazıldı'); },
+  actWho: t => { const c = ck(), p = people(c)[+t.dataset.i]; UI.who = p ? { ck: c.id, n: p } : null; UI.keepScroll = true; render(); },
+  peopleSheet: () => peopleSheet(),
+  sheetClose: () => closeSheet(),
+  pAdd: () => { let n; mut(() => { n = addPerson(ck(), $('#pName').value); }); if (!n) { toast('Bu isim zaten var'); return; } UI.who = { ck: ck().id, n }; render(); peopleSheet(); $('#pName').focus(); },
+  pCovers: () => { mut(() => { const c = ck(); for (let i = 0; i < c.covers; i++) addPerson(c, ''); }); peopleSheet(); },
+  pDel: t => { mut(() => { const c = ck(), p = people(c)[+t.dataset.i]; if (p) delPerson(c, p); }); peopleSheet(); },
   lq: t => { const i = +t.dataset.i; mut(() => { const l = ck().lines[i]; l.qty = Math.max(1, l.qty + +t.dataset.d); }); $('#lqv').textContent = ck().lines[i].qty; },
   qn: t => { const el = $('#note'); el.value = el.value ? el.value.replace(/[,\s]*$/, '') + ', ' + t.dataset.n : t.dataset.n; },
   saveLine: t => { const v = $('#note').value.trim(); mut(() => { ck().lines[+t.dataset.i].note = v; }); closeSheet(); },
@@ -851,6 +921,7 @@ const A = {
   ckMenu: () => { const c = ck(), free = c.table ? S.tables.filter(t => t.outlet === c.outlet && !S.open[t.id]) : [];
     sheet(`<h2>${title(c)}</h2><div class="muted" style="font-size:13.5px">${c.id} · ${money2(totals(c).total)}</div><div class="acts">
       <button class="opt" data-a="covers">${ic('users')}<span class="t"><b>Kişi sayısı</b><span>${c.covers} kişi</span></span></button>
+      <button class="opt" data-a="peopleSheet">${ic('user')}<span class="t"><b>Kişiler</b><span>${people(c).length ? people(c).map(esc).join(', ') : 'Ürünleri isimle kişilere yazın'}</span></span></button>
       <button class="opt" data-a="bill">${ic('bell')}<span class="t"><b>${c.bill ? 'Hesap isteğini kaldır' : 'Hesap istendi'}</b><span>Kasaya bildirilir</span></span></button>
       <button class="opt" data-a="showBill" ${c.lines.length ? '' : 'disabled'}>${ic('receipt')}<span class="t"><b>Hesabı göster</b><span>Misafire ara hesap</span></span></button>
       ${free.length ? `<button class="opt" data-a="moveSheet">${ic('swap')}<span class="t"><b>Masa taşı</b><span>${free.length} boş masa</span></span></button>` : ''}
@@ -859,10 +930,14 @@ const A = {
   setCovers: t => { mut(() => { ck().covers = +t.dataset.n; }); closeSheet(); },
   bill: () => { let b; mut(() => { const c = ck(); c.bill = !c.bill; b = c.bill; }); closeSheet(); toast(b ? 'Kasaya hesap isteği gönderildi' : 'Hesap isteği kaldırıldı'); },
   showBill: () => { const c = ck(), t = totals(c);
-    sheet(`<h2>Ara hesap · ${title(c)}</h2><div class="billbox">${c.lines.map(l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`).join('')}<hr>
+    const row = l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`, ps = people(c);
+    const body = ps.length ? [...ps, null].map(p => [p, c.lines.filter(l => whoOf(c, l) === p)]).filter(([, ls]) => ls.length).map(([p, ls]) => `<div class="r2"><b>${p ? esc(p).toLocaleUpperCase('tr') : 'ORTAK'}</b></div>${ls.map(row).join('')}`).join('<div style="height:6px"></div>') : c.lines.map(row).join('');
+    const n = Math.max(2, c.covers || 2);
+    sheet(`<h2>Ara hesap · ${title(c)}</h2><div class="billbox">${body}<hr>
       ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
-      <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div></div>
-      <p class="muted" style="font-size:12.5px;text-align:center;margin:10px 0 0">Ödeme kasada (Renstek POS) alınır</p>
+      <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div>
+      ${ps.length ? `<hr>${ps.map(p => `<div class="r2"><span>${esc(p)} öder</span><b>${money2(shareOf(c, p))}</b></div>`).join('')}` : `<hr><div class="r2"><span>${n} kişiye eşit bölünürse</span><b>${money2(r2(t.total / n))}</b></div>`}</div>
+      <p class="muted" style="font-size:12.5px;text-align:center;margin:10px 0 0">Ödeme kasada (Renstek POS) alınır · kişi kişi veya eşit bölünebilir</p>
       <div class="acts"><button class="btn btn-amb" data-a="billOn">${ic('bell', 's')} Kasaya hesap iste</button></div>`); },
   billOn: () => { mut(() => { ck().bill = true; }); closeSheet(); toast('Kasaya hesap isteği gönderildi'); },
   moveSheet: () => { const c = ck(), free = S.tables.filter(t => t.outlet === c.outlet && !S.open[t.id]);
@@ -873,6 +948,9 @@ const A = {
       <label class="search" style="margin-top:12px">${ic('search', 's')}<input id="gq" placeholder="Oda no veya isim" autocomplete="off" inputmode="search"></label><div class="acts" id="glist">${guestOpts(ih.list)}</div>`); },
   rsPick: t => { const g = inHouse().list.find(x => x.id === t.dataset.id); let k; mut(() => { const c = { id: 'A' + (S.seq++), outlet: 'rs', table: null, room: g.room, guest: g.guest, resId: g.id, covers: 1, staff: UI.user, opened: Date.now(), lines: [], disc: null, src: 'posm' }; k = c.id; S.open[k] = c; }); UI.ck = k; closeSheet(); UI.pick = true; render(); }
 };
+/* satır sayfasında yazılmış notu kaybetmeden başka işleme geç */
+function keepNote(i) { const n = $('#note'); if (n && n.value.trim() !== (ck().lines[i].note || '')) { const v = n.value.trim(); mut(() => { ck().lines[i].note = v; }); } }
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pName') { e.preventDefault(); A.pAdd(); } });
 /* ek masa: isim ve kişi sayısıyla yeni masa */
 function xtSheet() {
   const o = outlet(UI.outlet), X = UI.xt, areas = [...new Set(S.tables.filter(t => t.outlet === o.id && !t.extra).map(t => t.area)), 'Ek masalar'];

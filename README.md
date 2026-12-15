@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.1.0-455a64?style=for-the-badge" alt="v1.1.0">
+  <img src="https://img.shields.io/badge/version-v1.2.0-455a64?style=for-the-badge" alt="v1.2.0">
 </p>
 
 <p align="center">
@@ -46,7 +46,7 @@ Demo PIN: **1234**. Data stays in your own browser.
 |---|---|
 | 🔐 **Login** | Pick the waiter, enter a 4-digit PIN. |
 | 🪑 **Tables** | Restaurant, Lobby Bar, Pool Bar and Room Service; areas, “my tables”, open amount and time seated; open an **extra table** with a name and seat count from the phone. |
-| ➕ **Ordering** | Category chips, search, one-tap +/−, quick kitchen notes (rare, no onion, no ice…). |
+| ➕ **Ordering** | Category chips, search, one-tap +/−, quick kitchen notes (rare, no onion, no ice…). Write items to guests **by name** within one table; the interim bill shows what each guest pays, so the till can take payment person by person. |
 | 🍦 **Options** | Required choices (ice-cream flavours, coffee sugar) in a centred pop-up; tap a line → **Ingredients** to remove items (“no onion”). |
 | 🍳 **Kitchen** | New items stay pending until sent; sent items are marked. |
 | 🔔 **Bill** | Show the pre-bill to the guest and send a bill request to the till. |
@@ -80,7 +80,7 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 |---|---|
 | 🔐 **Giriş** | Garsonu seç, 4 haneli PIN gir. |
 | 🪑 **Masalar** | Restoran, Lobi Bar, Havuz Bar ve Oda servisi; alanlar, “benim masalarım”, açık tutar ve oturma süresi; telefondan isim ve kişi sayısıyla **ek masa**. |
-| ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). |
+| ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). Bir masada ürünleri **isimle kişilere** yazma; ara hesapta kimin ne ödeyeceği görünür, kasada kişi kişi ödenir. |
 | 🍦 **Seçenekler** | Zorunlu çeşit seçimi (dondurma aroması, kahve şekeri) ekranın ortasında açılır; satıra dokun → **Malzemeler** ile malzeme çıkar (“soğansız”). |
 | 🍳 **Mutfak** | Yeni ürünler gönderilene kadar bekler; gönderilenler işaretlenir. |
 | 🔔 **Hesap** | Misafire ara hesabı göster, kasaya hesap isteği gönder. |

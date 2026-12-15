@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü
 
+## [1.2.0] – 2026-12-15
+
+### Eklenenler
+- **Kişilere yazma:** masada **Kişilere ayır** ile isim eklenir (ya da kişi sayısı kadar "Kişi 1, Kişi 2…" oluşturulur). Ürün eklerken **Kime** çipinden kişi seçilir; bir ürüne dokunup başka kişiye aktarılabilir, birden fazla adetli üründe yalnızca 1 adedi ayrılabilir. Kişiye yazılmayan ürünler ortaktır
+- **Ara hesap:** ürünler kişilere göre gruplanır, her kişinin ödeyeceği tutar (ortak ürünlerin eşit payı dahil) ya da kişi başı eşit pay gösterilir. Ödeme kasada kişi kişi veya eşit bölünerek alınır
+
 ## [1.1.0] – 2026-12-15
 
 ### Eklenenler
