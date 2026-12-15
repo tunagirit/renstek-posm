@@ -1,5 +1,16 @@
 # Değişiklik Günlüğü
 
+## [1.1.0] – 2026-12-15
+
+### Eklenenler
+- **Demo sürüm:** Renstek Server'da lisans yoksa uygulama demo olarak çalışır. Ekranın sol kenarında **DEMO** etiketi görünür; dokununca kalan gün ve sınırlar açılır
+  - 30 günlük deneme; süre dolunca kayıtlar görüntülenebilir, yeni kayıt girilemez
+  - En fazla 10 oda, 5 masa, 3 personel ve aynı anda 2 cihaz
+  - Yazdırılan belgelerde "DEMO SÜRÜM — geçerli belge değildir" yazar
+  - Yedek alma, dışa ve içe aktarma kapalıdır
+  - Sınıra gelince "Tam sürüm için Renstek ile iletişime geçin" uyarısı çıkar
+- Sunucuya lisans kodu girilince demo kısıtları kendiliğinden kalkar
+
 ## [1.0.9] – 2026-12-15
 
 > Sürüm numaraları baştan sıralı hale getirildi (1.0.0 → 1.0.9 → 1.1.0 …). Bu sürüm önce v1.3.2 olarak yayımlanmıştı.

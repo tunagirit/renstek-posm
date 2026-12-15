@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="POSM">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="pwa.js?v=3"></script>
+<script src="pwa.js?v=4"></script>
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>Renstek POSM</title>
@@ -370,6 +370,15 @@ textarea.note:focus{border-color:var(--primary)}
         continue;
       }
       if (res.status === 409) { rebase(k, res.body.version, res.body.data); continue; }
+      if (res.status === 402 && res.body && 'data' in res.body) {
+        // demo süresi doldu: sunucu yeni kayıt kabul etmiyor; cihazdaki değişiklik geri alınır, sunucudaki hal gösterilir
+        const text = res.body.data == null ? null : JSON.stringify(res.body.data);
+        S.meta[k] = { version: res.body.version || 0, snap: text }; saveMeta(k);
+        if (text != null) writeLocal(k, text);
+        S.pending.delete(k); status();
+        window.dispatchEvent(new CustomEvent('renstek-readonly', { detail: { key: k, error: res.body.error } }));
+        return;
+      }
       console.warn('RenstekSync: kaydedilemedi', k, res.status, res.body); retryLater(k); return;
     }
     retryLater(k);
@@ -469,7 +478,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.0.9';
+const VERSION = '1.1.0';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -508,6 +517,7 @@ function nextExtraName(s, oid) { const names = new Set(s.tables.filter(t => t.ou
 function addExtraTable(s, oid, name, seats, area, temp) {
   name = String(name || '').trim().slice(0, 24);
   if (!name) return { err: 'Masa adını yazın' };
+  if (window.RenstekDemo && !RenstekDemo.ok('tables', s.tables.length + 1)) return { err: 'Demo sürümde en fazla ' + RenstekDemo.limit('tables') + ' masa kullanılabilir' };
   if (s.tables.some(t => t.outlet === oid && t.n.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return { err: `"${name}" adında bir masa zaten var` };
   const t = { id: oid + '-x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), outlet: oid, area: area || 'Ek masalar', n: name, seats: Math.max(1, Math.min(30, Math.round(+seats) || 2)), extra: true, temp: !!temp, at: Date.now() };
   s.tables.push(t); return { t };
