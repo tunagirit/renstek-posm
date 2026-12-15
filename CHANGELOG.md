@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [1.1.3] – 2026-12-15
+
+### Eklenenler
+- **Ingenico yazarkasa POS:** kurulumda Ingenico cihazı tanımlıysa kartla ödemede seçilebilir. Adisyonun tamamı mali fişe yazılır, kalan tutar karttan alınır; onaylanınca mali fiş cihazdan çıkar ve masa **Ödendi** olur
+  - Daha önce alınan nakit ödemeler fişe nakit olarak yazılır
+  - Cihaz cevap vermezse "Ödeme sonucu bilinmiyor" görünür; kasiyer cihaz ekranına bakıp **Ödeme alındı / Alınmadı** der
+
 ## [1.1.2] – 2026-12-15
 
 ### Eklenenler
