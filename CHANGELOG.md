@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [1.3.2] – 2026-12-15
+
+### Eklenenler
+- **Yeni sürüm bildirimi her cihazda:** Renstek Server güncellenince açık ekranlarda (tarayıcı, ana ekran uygulaması, iPhone/iPad dahil) "Yeni sürüm yüklendi · **Yenile**" bildirimi çıkar; uzun süre açık kalan kasa ve telefonlar da yeni sürüme geçer
+- Android uygulamasında sunucuda yeni kurulum dosyası varsa "**Güncelle**" bildirimi; uygulama kendini günceller
 ## [1.3.1] – 2026-12-15
 
 ### Eklenenler

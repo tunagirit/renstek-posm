@@ -187,6 +187,41 @@ async fn download(app: &AppHandle, url: &str, to: &std::path::Path) -> Result<()
 /// Linux (AppImage): dosya yenisiyle değiştirilir, uygulama yeniden açılır.
 /// macOS: disk görüntüsü (.dmg) açılır, uygulama Uygulamalar klasörüne sürüklenir.
 /// Android'de kurulum Kotlin tarafında (window.RenstekAndroid.install) yapılır.
+/// macOS: disk görüntüsündeki yeni .app'i çalışan uygulamanın yerine koyar; uygulamanın yolunu döndürür.
+#[cfg(target_os = "macos")]
+fn mac_replace(dmg: &std::path::Path) -> Result<std::path::PathBuf, String> {
+    use std::process::Command;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let bundle = exe.ancestors().nth(3).filter(|p| p.extension().map(|x| x == "app").unwrap_or(false)).ok_or("uygulama paketi bulunamadı")?.to_path_buf();
+    let dir = bundle.parent().ok_or("uygulama klasörü bulunamadı")?.to_path_buf();
+    let name = bundle.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let staged = dir.join(format!(".{name}.yeni"));
+    let old = dir.join(format!(".{name}.eski"));
+    let _ = std::fs::remove_dir_all(&staged);
+    let _ = std::fs::remove_dir_all(&old);
+    std::fs::create_dir(&staged).map_err(|_| format!("{} klasörüne yazılamıyor", dir.display()))?;
+    let _ = std::fs::remove_dir(&staged);
+    let mnt = std::env::temp_dir().join(format!("{APP}-update-mnt"));
+    let _ = Command::new("hdiutil").args(["detach", "-force"]).arg(&mnt).output();
+    let _ = std::fs::create_dir_all(&mnt);
+    let st = Command::new("hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint"]).arg(&mnt).arg(dmg).output().map_err(|e| e.to_string())?;
+    if !st.status.success() { return Err("disk görüntüsü açılamadı".into()); }
+    let res = (|| -> Result<(), String> {
+        let src = std::fs::read_dir(&mnt).map_err(|e| e.to_string())?.filter_map(|e| e.ok()).map(|e| e.path())
+            .find(|p| p.extension().map(|x| x == "app").unwrap_or(false)).ok_or("disk görüntüsünde uygulama yok")?;
+        let ok = Command::new("ditto").arg(&src).arg(&staged).status().map_err(|e| e.to_string())?;
+        if ok.success() { Ok(()) } else { Err("uygulama kopyalanamadı".into()) }
+    })();
+    let _ = Command::new("hdiutil").args(["detach", "-force"]).arg(&mnt).output();
+    if let Err(e) = res { let _ = std::fs::remove_dir_all(&staged); return Err(e); }
+    let _ = Command::new("xattr").args(["-dr", "com.apple.quarantine"]).arg(&staged).output();
+    // çalışan uygulamanın paketi taşınabilir; açık dosyaları süreç kapanana kadar geçerli kalır
+    std::fs::rename(&bundle, &old).map_err(|e| { let _ = std::fs::remove_dir_all(&staged); format!("eski uygulama taşınamadı: {e}") })?;
+    if let Err(e) = std::fs::rename(&staged, &bundle) { let _ = std::fs::rename(&old, &bundle); return Err(format!("yeni uygulama yerleştirilemedi: {e}")); }
+    let _ = std::fs::remove_dir_all(&old);
+    Ok(bundle)
+}
+
 #[tauri::command]
 async fn update_install(app: AppHandle, url: String) -> Result<String, String> {
     #[cfg(windows)]
@@ -200,12 +235,27 @@ async fn update_install(app: AppHandle, url: String) -> Result<String, String> {
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::PermissionsExt;
-        let target = std::env::var("APPIMAGE").map_err(|_| "Bu kurulum (deb paketi) kendiliğinden güncellenemez: yeni sürümü sunucunun ana sayfasından indirip kurun".to_string())?;
-        let tmp = std::path::PathBuf::from(format!("{target}.yeni"));
-        download(&app, &url, &tmp).await?;
-        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, &target).map_err(|e| format!("Dosya değiştirilemedi: {e}"))?;
-        std::process::Command::new(&target).spawn().map_err(|e| format!("Yeni sürüm açılamadı: {e}"))?;
+        if let Ok(target) = std::env::var("APPIMAGE") {
+            // AppImage: dosyanın yerine yenisini koy ve yeniden aç
+            let tmp = std::path::PathBuf::from(format!("{target}.yeni"));
+            download(&app, &url, &tmp).await?;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+            std::fs::rename(&tmp, &target).map_err(|e| format!("Dosya değiştirilemedi: {e}"))?;
+            std::process::Command::new(&target).spawn().map_err(|e| format!("Yeni sürüm açılamadı: {e}"))?;
+            app.exit(0);
+            return Ok("Yeniden açılıyor…".into());
+        }
+        // deb paketi: sistemin yönetici şifresi penceresiyle (pkexec) kur ve yeniden aç
+        let file = std::env::temp_dir().join(format!("{APP}-update.deb"));
+        download(&app, &url, &file).await?;
+        let f2 = file.clone();
+        let ok = tauri::async_runtime::spawn_blocking(move || std::process::Command::new("pkexec").args(["dpkg", "-i"]).arg(&f2).status())
+            .await.map_err(|e| e.to_string())?
+            .map_err(|_| format!("Yönetici izni penceresi açılamadı (pkexec yok). Terminalde kurun: sudo dpkg -i {}", file.display()))?;
+        if !ok.success() { return Err("Kurulum yapılmadı: yönetici şifresi girilmedi ya da kurulum başarısız oldu".into()); }
+        let _ = std::fs::remove_file(&file);
+        let exe = std::env::current_exe().map(|p| std::path::PathBuf::from(p.to_string_lossy().trim_end_matches(" (deleted)").to_string())).map_err(|e| e.to_string())?;
+        std::process::Command::new(&exe).spawn().map_err(|e| format!("Yeni sürüm açılamadı: {e}"))?;
         app.exit(0);
         Ok("Yeniden açılıyor…".into())
     }
@@ -213,8 +263,21 @@ async fn update_install(app: AppHandle, url: String) -> Result<String, String> {
     {
         let file = std::env::temp_dir().join(format!("{APP}-update.dmg"));
         download(&app, &url, &file).await?;
-        std::process::Command::new("open").arg(&file).spawn().map_err(|e| format!("Disk görüntüsü açılamadı: {e}"))?;
-        Ok("Açılan pencerede uygulamayı <b>Uygulamalar</b> klasörüne sürükleyip eskisini değiştirin, sonra uygulamayı kapatıp yeniden açın.".into())
+        let f2 = file.clone();
+        match tauri::async_runtime::spawn_blocking(move || mac_replace(&f2)).await.map_err(|e| e.to_string())? {
+            Ok(bundle) => {
+                let _ = std::fs::remove_file(&file);
+                // bu süreç kapandıktan sonra yeni uygulamayı aç
+                std::process::Command::new("sh").arg("-c").arg("sleep 1; open \"$0\"").arg(&bundle).spawn().map_err(|e| format!("Yeni sürüm açılamadı: {e}"))?;
+                app.exit(0);
+                Ok("Yeniden açılıyor…".into())
+            }
+            Err(e) => {
+                // uygulama klasörüne yazılamıyorsa: disk görüntüsünü aç, kullanıcı sürüklesin
+                std::process::Command::new("open").arg(&file).spawn().map_err(|e| format!("Disk görüntüsü açılamadı: {e}"))?;
+                Ok(format!("Otomatik değiştirilemedi ({e}). Açılan pencerede uygulamayı <b>Uygulamalar</b> klasörüne sürükleyip eskisini değiştirin, sonra uygulamayı yeniden açın."))
+            }
+        }
     }
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     { let _ = (app, url); Err("Bu cihazda otomatik kurulum yok; dosyayı sunucunun ana sayfasından indirin".into()) }
