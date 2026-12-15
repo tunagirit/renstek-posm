@@ -190,6 +190,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .opt .t{flex:1;min-width:0}.opt .t b{display:block;font-weight:550}.opt .t span{font-size:12.5px;color:var(--on-surface-v)}
 textarea.note{width:100%;min-height:80px;border:1px solid var(--outline);border-radius:var(--r);padding:10px 12px;background:var(--s-low);font-size:16px;resize:none;outline:none}
 textarea.note:focus{border-color:var(--primary)}
+.xin{width:100%;height:48px;border:1px solid var(--outline);border-radius:var(--r);padding:0 12px;background:var(--s-low);font-size:17px;font-weight:600;outline:none}.xin:focus{border-color:var(--primary)}
+.opt .sw{margin-left:auto;width:40px;height:24px;border-radius:999px;background:var(--outline-v);position:relative;flex:none;transition:background .15s}.opt .sw::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.opt .sw.on{background:var(--primary)}.opt .sw.on::after{transform:translateX(16px)}
 .qnotes{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .nums button{height:48px;border-radius:var(--r);border:1px solid var(--outline);background:var(--s-low);font-size:17px;font-weight:600;cursor:pointer}
@@ -251,12 +254,14 @@ textarea.note:focus{border-color:var(--primary)}
 </defs></svg>
 
 <!-- renstek-sync:start -->
-<script data-app="renstek-posm" data-keys="renstek-pos-v1,renstek-pms-v1">
+<script data-app="renstek-posm" data-keys="renstek-pos-v1,renstek-pms-v1" data-ro="renstek-setup-v1">
 /* =====================================================================
    RenstekSync — Renstek uygulamaları için sunucu eşitleme katmanı
    - Uygulama Renstek Server'dan açıldıysa (aynı adreste /api/health
      cevap veriyorsa) verileri sunucudan alır, değişiklikleri gönderir,
      başka cihazlardaki değişiklikleri anında uygular.
+   - data-ro ile verilen anahtarlar (ör. işletme kurulumu) yalnızca okunur:
+     sunucudan alınır, cihazdan asla gönderilmez.
    - GitHub Pages ya da dosyadan açıldıysa hiçbir şey yapmaz (demo modu).
    - Bağlantı koparsa değişiklikler tarayıcıda bekler, bağlantı gelince
      gönderilir. Aynı anda yapılan değişiklikler birleştirilir.
@@ -266,6 +271,8 @@ textarea.note:focus{border-color:var(--primary)}
   'use strict';
   const KEYS = (document.currentScript && document.currentScript.dataset.keys || '').split(',').map(s => s.trim()).filter(Boolean);
   const APP = (document.currentScript && document.currentScript.dataset.app) || 'app';
+  const RO = (document.currentScript && document.currentScript.dataset.ro || '').split(',').map(s => s.trim()).filter(Boolean);
+  const ALL = KEYS.concat(RO);
   const META = k => '__rs_meta:' + k;
   const store = window.localStorage;
   const rawSet = Storage.prototype.setItem;
@@ -273,6 +280,7 @@ textarea.note:focus{border-color:var(--primary)}
   const CLIENT = (() => { let id = sessionStorage.getItem('__rs_client'); if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); sessionStorage.setItem('__rs_client', id); } return id; })();
   const S = { mode: 'demo', online: false, pending: new Set(), meta: {}, chain: {}, timers: {}, listeners: new Set() };
   const api = { mode: () => S.mode, online: () => S.online, onStatus: fn => S.listeners.add(fn), ready: null, flush: () => Promise.all(KEYS.map(k => queue(k))) };
+  api.ro = RO.slice();
   window.RenstekSync = api;
 
   const offlineHost = /(^|\.)github\.io$/i.test(location.hostname) || location.protocol === 'file:';
@@ -368,8 +376,21 @@ textarea.note:focus{border-color:var(--primary)}
   }
   function retryLater(k) { S.pending.add(k); status(); clearTimeout(S.timers[k]); S.timers[k] = setTimeout(() => queue(k), 4000); }
 
+  // Salt okunur anahtar: sunucudaki hali aynen alınır; sunucuda yoksa cihazdan da silinir.
+  async function pullRO(k) {
+    let res;
+    try { res = await req('GET', `/api/docs/${encodeURIComponent(k)}`); } catch (e) { setOnline(false); return; }
+    setOnline(true);
+    if (res.status !== 200 || !res.body) return;
+    const text = res.body.data == null ? null : JSON.stringify(res.body.data);
+    S.meta[k] = { version: res.body.version || 0, snap: text }; saveMeta(k);
+    const old = rawGet.call(store, k);
+    if (text == null) { if (old != null) { store.removeItem(k); if (S.booted) window.dispatchEvent(new StorageEvent('storage', { key: k, oldValue: old, newValue: null, storageArea: store, url: location.href })); } }
+    else writeLocal(k, text);
+  }
   // Sunucudaki yeni sürümü çeker; bekleyen yerel değişiklik varsa üzerine uygular.
   async function pull(k) {
+    if (RO.includes(k)) return pullRO(k);
     let res;
     try { res = await req('GET', `/api/docs/${encodeURIComponent(k)}`); } catch (e) { setOnline(false); return; }
     setOnline(true);
@@ -389,8 +410,8 @@ textarea.note:focus{border-color:var(--primary)}
   /* ---------- canlı olaylar ---------- */
   function listen() {
     const es = new EventSource(`/api/events?app=${encodeURIComponent(APP)}&client=${CLIENT}`);
-    es.addEventListener('hello', e => { setOnline(true); const d = JSON.parse(e.data); KEYS.forEach(k => { const s = (d.docs || []).find(x => x.key === k); if (!s || s.version !== S.meta[k].version || S.pending.has(k)) S.chain[k] = (S.chain[k] || Promise.resolve()).then(() => sync(k)).then(() => pull(k)).catch(() => {}); }); });
-    es.addEventListener('doc', e => { const d = JSON.parse(e.data); if (!KEYS.includes(d.key) || d.client === CLIENT || d.version === S.meta[d.key].version) return; S.chain[d.key] = (S.chain[d.key] || Promise.resolve()).then(() => pull(d.key)).catch(() => {}); });
+    es.addEventListener('hello', e => { setOnline(true); const d = JSON.parse(e.data); RO.forEach(k => { const s = (d.docs || []).find(x => x.key === k); if ((s ? s.version : 0) !== S.meta[k].version) S.chain[k] = (S.chain[k] || Promise.resolve()).then(() => pull(k)).catch(() => {}); }); KEYS.forEach(k => { const s = (d.docs || []).find(x => x.key === k); if (!s || s.version !== S.meta[k].version || S.pending.has(k)) S.chain[k] = (S.chain[k] || Promise.resolve()).then(() => sync(k)).then(() => pull(k)).catch(() => {}); }); });
+    es.addEventListener('doc', e => { const d = JSON.parse(e.data); if (!ALL.includes(d.key) || d.client === CLIENT || d.version === S.meta[d.key].version) return; S.chain[d.key] = (S.chain[d.key] || Promise.resolve()).then(() => pull(d.key)).catch(() => {}); });
     es.onerror = () => setOnline(false);
   }
   addEventListener('online', () => KEYS.forEach(queue));
@@ -420,8 +441,8 @@ textarea.note:focus{border-color:var(--primary)}
     } catch (e) {}
     if (!h || h.app !== 'renstek-server') return; // demo modu
     S.mode = 'server'; S.online = true;
-    KEYS.forEach(k => { S.meta[k] = loadMeta(k); });
-    await Promise.all(KEYS.map(k => pull(k)));
+    ALL.forEach(k => { S.meta[k] = loadMeta(k); });
+    await Promise.all(ALL.map(k => pull(k)));
     S.booted = true;
     listen(); status();
     // Açılıştan önce bekleyen yerel değişiklikleri gönder
@@ -439,7 +460,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.0.4';
+const VERSION = '1.1.0';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -447,6 +468,47 @@ const USER_KEY = 'renstek-posm-user';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ic = (n, c = '') => `<svg class="ic ${c}"><use href="#i-${n}"/></svg>`;
+
+/* ---------- işletme kurulumu: Renstek Server → Kurulum'da tasarlanan satış noktaları, masalar ve garsonlar ----------
+   Kurulum sunucudan salt okunur gelir (renstek-setup-v1); her cihaz POS verisine aynı şekilde uygular. */
+const SETUP_KEY = 'renstek-setup-v1';
+function readSetup() { try { const c = JSON.parse(localStorage.getItem(SETUP_KEY) || 'null'); return c && c.done ? c : null; } catch (e) { return null; } }
+function applySetup(s) {
+  const c = readSetup(); if (!c || s.setupRev === c.rev) return false;
+  if (c.wipe && s.wipeId !== c.wipe) {   // gerçek kullanıma geçiş: demo adisyonlar ve raporlar silinir
+    s.open = {}; s.checks = []; s.seq = 1001; s.shift = Date.now(); s.wipeId = c.wipe;
+    if (c.menu === 'empty') s.prods = [];
+  }
+  const hotel = c.biz !== 'rest';
+  const outs = (c.outlets || []).map(o => ({ id: o.id, n: o.n, areas: (o.areas || []).map(a => [a.n, a.pre || '', +a.cnt || 0, +a.seats || 1, Math.max(1, +a.from || 1)]) }));
+  if ((hotel && c.roomService !== false) || !outs.length) outs.push({ id: 'rs', n: 'Oda servisi', areas: [] });
+  const gen = [];
+  outs.forEach(o => o.areas.forEach(([an, pre, cnt, seats, from]) => { for (let i = 0; i < cnt; i++) { const n = pre + (from + i); gen.push({ id: o.id + '-' + n, outlet: o.id, area: an, n, seats }); } }));
+  const ids = new Set(gen.map(t => t.id)), oids = new Set(outs.map(o => o.id));
+  // açık adisyonu olan masalar ve elle eklenen ek masalar korunur
+  s.tables = gen.concat((s.tables || []).filter(t => !ids.has(t.id) && (s.open[t.id] || (t.extra && oids.has(t.outlet)))));
+  s.outlets = outs; s.biz = c.biz; s.bizName = c.name || '';
+  s.waiters = (c.staff || []).map(p => ({ n: p.n, pin: String(p.pin || '') }));
+  if (s.waiters.length && !s.waiters.some(w => w.n === s.staff)) s.staff = s.waiters[0].n;
+  if (!outs.some(o => o.id === s.outlet)) s.outlet = outs[0].id;
+  s.setupRev = c.rev;
+  return true;
+}
+/* ek masa: kasadan ya da garson telefonundan isim ve kişi sayısıyla anında eklenir; geçici olanlar hesap kapanınca kalkar */
+function nextExtraName(s, oid) { const names = new Set(s.tables.filter(t => t.outlet === oid).map(t => t.n.toLocaleLowerCase('tr'))); let i = 1; while (names.has('e' + i)) i++; return 'E' + i; }
+function addExtraTable(s, oid, name, seats, area, temp) {
+  name = String(name || '').trim().slice(0, 24);
+  if (!name) return { err: 'Masa adını yazın' };
+  if (s.tables.some(t => t.outlet === oid && t.n.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return { err: `"${name}" adında bir masa zaten var` };
+  const t = { id: oid + '-x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), outlet: oid, area: area || 'Ek masalar', n: name, seats: Math.max(1, Math.min(30, Math.round(+seats) || 2)), extra: true, temp: !!temp, at: Date.now() };
+  s.tables.push(t); return { t };
+}
+function pruneTemp(s) {
+  if (!s.tables || !s.tables.some(t => t.temp && !s.open[t.id])) return;
+  const gone = s.tables.filter(t => t.temp && !s.open[t.id]);
+  (s.checks || []).forEach(c => { const t = gone.find(x => x.id === c.table); if (t && !c.tn) c.tn = t.n; });   // kapanan adisyonda masa adı kalsın
+  s.tables = s.tables.filter(t => !t.temp || s.open[t.id]);
+}
 
 /* ---------- ürün seçenekleri: çeşit (zorunlu seçim) ve çıkarılabilir malzemeler ---------- */
 const PROD_OPTS = {
@@ -507,12 +569,13 @@ const mins = t => Math.max(0, Math.round((Date.now() - t) / 6e4));
 const dur = t => { const m = mins(t); return m < 60 ? m + ' dk' : Math.floor(m / 60) + ' sa ' + (m % 60) + ' dk'; };
 
 /* ---------- ortak: Renstek POS ile aynı menü, demo veri ve hesap ---------- */
-const OUTLETS = [
+const DEF_OUTLETS = [
   { id: 'rest', n: 'Restoran', areas: [['Salon', 'S', 12, 4], ['Teras', 'T', 8, 4]] },
   { id: 'lobby', n: 'Lobi Bar', areas: [['Lobi', 'L', 10, 2]] },
   { id: 'pool', n: 'Havuz Bar', areas: [['Havuz başı', 'H', 10, 4]] },
   { id: 'rs', n: 'Oda servisi', areas: [] }
 ];
+let OUTLETS = DEF_OUTLETS;   // kurulum yapıldıysa S.outlets
 const CATS = [
   { id: 'kah', n: 'Kahvaltı', c: '#d97706', vat: 10 },
   { id: 'bas', n: 'Başlangıç', c: '#16a34a', vat: 10 },
@@ -533,7 +596,8 @@ const PRODS = [
   ['kok', 'Mojito', 620], ['kok', 'Aperol Spritz', 680], ['kok', 'Margarita', 650], ['kok', 'Piña colada', 640], ['kok', 'Gin tonik', 590], ['kok', 'Alkolsüz mojito', 340],
   ['alk', 'Fıçı bira (50 cl)', 260], ['alk', 'Şişe bira', 240], ['alk', 'Kadeh kırmızı şarap', 420], ['alk', 'Kadeh beyaz şarap', 410], ['alk', 'Rakı (tek)', 380], ['alk', 'Şişe şarap', 1650]
 ];
-const STAFF = ['Mert Aydın', 'Selin Kaya', 'Burak Demir', 'Elif Şahin', 'Can Yıldız'];
+const DEF_STAFF = ['Mert Aydın', 'Selin Kaya', 'Burak Demir', 'Elif Şahin', 'Can Yıldız'];
+let STAFF = DEF_STAFF;   // kurulum yapıldıysa S.waiters
 const NAMES = ['Ayşe Polat', 'Hans Weber', 'Laura Rossi', 'Oliver Smith', 'Marie Dubois', 'Kerem Doğan', 'Zeynep Çelik', 'Anna Schmidt', 'Burak Demir', 'Olga Ivanova'];
 
 function seed() {
@@ -577,8 +641,13 @@ const paid = ck => r2((ck.pays || []).reduce((a, p) => a + p.amt, 0));
 let S = load();
 function load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} if (!d || d.v !== DATA_V) { d = seed(); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
   if (!d.optsV) { applyProdOpts(d.prods); d.optsV = 1; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // v1.0.2: hazır çeşit / malzeme seçenekleri
+  if (applySetup(d)) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // sunucudaki işletme kurulumu
+  OUTLETS = d.outlets && d.outlets.length ? d.outlets : DEF_OUTLETS;
+  STAFF = d.waiters && d.waiters.length ? d.waiters.map(w => w.n) : DEF_STAFF;
   return d; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const pinOf = n => { const w = (S.waiters || []).find(x => x.n === n); return w ? w.pin : S.waiters && S.waiters.length ? null : '1234'; };
+function checkUser() { if (S.waiters && S.waiters.length && UI.user && !S.waiters.some(w => w.n === UI.user)) { UI.user = null; UI.ck = null; localStorage.removeItem(USER_KEY); } }
+function save() { pruneTemp(S); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function mut(fn) { S = load(); const r = fn(); save(); render(); return r; }
 
 const UI = { user: localStorage.getItem(USER_KEY) || null, pin: '', loginAs: null, tab: 'masalar', outlet: localStorage.getItem('renstek-posm-outlet') || 'rest', area: 'all', mine: false, ck: null, pick: false, cat: 'all', q: '', theme: localStorage.getItem('renstek-posm-theme') || 'light' };
@@ -587,7 +656,7 @@ const prod = id => S.prods.find(p => p.id === id);
 const cat = id => S.cats.find(c => c.id === id);
 const table = id => S.tables.find(t => t.id === id);
 const ck = () => UI.ck ? S.open[UI.ck] || null : null;
-const title = c => c.table ? 'Masa ' + table(c.table).n : c.room ? 'Oda ' + c.room : c.id;
+const title = c => c.table ? 'Masa ' + (table(c.table)?.n || c.tn || '—') : c.room ? 'Oda ' + c.room : c.id;
 const first = n => String(n || '').split(' ')[0];
 
 function inHouse() {
@@ -619,13 +688,14 @@ function tabsHtml() {
 function loginView() {
   if (!UI.loginAs) return `<div class="login"><img class="logo" src="assets/icon.svg" alt=""><h1 class="wm" style="font-size:26px">renstek <span>posm</span></h1><p>Garson girişi · çalışanını seç</p>
     <div style="display:flex;flex-direction:column;gap:8px">${STAFF.map(s => `<button class="opt" data-a="loginAs" data-s="${s}"><span class="nb">${s.split(' ').map(x => x[0]).join('')}</span><span class="t"><b>${s}</b><span>Servis personeli</span></span>${ic('back', 's')}</button>`).join('').replaceAll(ic('back', 's'), `<svg class="ic s" style="transform:rotate(180deg)"><use href="#i-back"/></svg>`)}</div>
-    <p class="muted" style="font-size:12.5px;margin:auto 0 0;padding-top:20px;text-align:center">Demo · PIN: 1234</p></div>`;
+    ${S.waiters && S.waiters.length ? '' : '<p class="muted" style="font-size:12.5px;margin:auto 0 0;padding-top:20px;text-align:center">Demo · PIN: 1234</p>'}</div>`;
   return `<div class="login"><button class="ibtn" data-a="loginBack" style="margin:-8px 0 8px -8px">${ic('back')}</button><h1>${esc(UI.loginAs)}</h1><p>PIN kodunu gir</p>
     <div class="pin">${[0, 1, 2, 3].map(i => `<i class="${UI.pin.length > i ? 'f' : ''}"></i>`).join('')}</div>
     <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="pin" data-n="${n}">${n}</button>`).join('')}<span></span><button data-a="pin" data-n="0">0</button><button data-a="pinDel">${ic('back')}</button></div></div>`;
 }
 
 function tablesView() {
+  if (!outlet(UI.outlet)) UI.outlet = (OUTLETS.find(x => x.areas.length) || OUTLETS[0]).id;
   const o = outlet(UI.outlet);
   const head = `<header class="top"><div class="tt"><h1>Masalar</h1><div class="sub">${esc(UI.user)} · ${hm(Date.now())}</div></div><button class="ibtn" data-a="reload" title="Yenile">${ic('clock')}</button></header>`;
   const inst = localStorage.getItem('renstek-posm-nopwa') ? '' : `<div class="pwa-btn pwabar">${ic('install')}<span class="t"><b>POSM'yi telefona yükle</b><span>Uygulama gibi tam ekran açılır</span></span><button class="btn btn-filled btn-sm" data-pwa-install>Yükle</button><button class="ibtn" data-a="noPwa" title="Kapat">${ic('x', 's')}</button></div>`;
@@ -640,8 +710,8 @@ function tablesView() {
   const open = tables.filter(t => S.open[t.id]);
   return head + `<div class="body">${seg}
     <div class="stat"><div><b class="num">${open.length}/${tables.length}</b><span>dolu masa</span></div><div><b class="num">${open.filter(t => S.open[t.id].staff === UI.user).length}</b><span>benim masam</span></div><div><b class="num">${open.filter(t => S.open[t.id].bill).length}</b><span>hesap istedi</span></div></div>
-    <div class="chips" style="margin:12px 0 4px"><button class="chip${UI.mine ? ' on' : ''}" data-a="mine">Benim masalarım</button>${areas.length > 1 ? `<button class="chip${UI.area === 'all' ? ' on' : ''}" data-a="area" data-v="all">Tüm alanlar</button>${areas.map(a => `<button class="chip${UI.area === a ? ' on' : ''}" data-a="area" data-v="${a}">${a}</button>`).join('')}` : ''}</div>
-    ${areas.filter(a => shown.some(t => t.area === a)).map(a => `<div class="sect">${a}</div><div class="tgrid">${shown.filter(t => t.area === a).map(t => S.open[t.id] ? tcard(t.id, S.open[t.id], t.n) : `<button class="tc" data-a="openTbl" data-t="${t.id}"><b>${t.n}</b><span>${t.seats} kişilik</span><span class="amt muted" style="font-weight:500;color:var(--on-surface-v)">Boş</span></button>`).join('')}</div>`).join('') || '<div class="empty" style="margin-top:12px">Size ait açık masa yok</div>'}</div>`;
+    <div class="chips" style="margin:12px 0 4px"><button class="chip${UI.mine ? ' on' : ''}" data-a="mine">Benim masalarım</button><button class="chip" data-a="xtbl">${ic('plus', 's')} Ek masa</button>${areas.length > 1 ? `<button class="chip${UI.area === 'all' ? ' on' : ''}" data-a="area" data-v="all">Tüm alanlar</button>${areas.map(a => `<button class="chip${UI.area === a ? ' on' : ''}" data-a="area" data-v="${a}">${a}</button>`).join('')}` : ''}</div>
+    ${areas.filter(a => shown.some(t => t.area === a)).map(a => `<div class="sect">${a}</div><div class="tgrid">${shown.filter(t => t.area === a).map(t => S.open[t.id] ? tcard(t.id, S.open[t.id], t.n) : `<button class="tc" data-a="openTbl" data-t="${t.id}"><b>${esc(t.n)}</b><span>${t.seats} kişilik${t.extra ? ' · ek' : ''}</span><span class="amt muted" style="font-weight:500;color:var(--on-surface-v)">Boş</span></button>`).join('')}</div>`).join('') || '<div class="empty" style="margin-top:12px">Size ait açık masa yok</div>'}</div>`;
 }
 function tcard(k, c, name, sub) {
   const mine = c.staff === UI.user, cls = c.bill ? 'bill' : mine ? 'open' : 'other';
@@ -656,7 +726,7 @@ function ordersView() {
   return `<header class="top"><div class="tt"><h1>Siparişlerim</h1><div class="sub">${list.length} açık adisyon · ${money(tot)}</div></div></header>
     <div class="body"><div class="stat"><div><b class="num">${list.length}</b><span>açık</span></div><div><b class="num">${closed.length}</b><span>bugün kapanan</span></div><div><b class="num">${money(closed.reduce((a, c) => a + totals(c).total, 0))}</b><span>bugünkü satış</span></div></div>
     <div class="sect">Açık adisyonlar</div>
-    ${list.length ? `<div class="lines">${list.map(([k, c]) => { const pend = c.lines.filter(l => !l.sent).length; return `<div class="ln" data-a="openKey" data-k="${k}" style="cursor:pointer"><span class="q" style="width:auto;padding:0 8px">${c.table ? table(c.table).n : c.room}</span><span class="t"><b>${title(c)} · ${outlet(c.outlet).n}</b><span>${c.covers} kişi · ${dur(c.opened)}${pend ? ` · <i>${pend} ürün gönderilmedi</i>` : ''}</span></span>${c.bill ? '<span class="tag t-amb">Hesap</span>' : ''}<span class="a num">${money(totals(c).total)}</span></div>`; }).join('')}</div>` : '<div class="empty">Açık adisyonunuz yok</div>'}</div>`;
+    ${list.length ? `<div class="lines">${list.map(([k, c]) => { const pend = c.lines.filter(l => !l.sent).length; return `<div class="ln" data-a="openKey" data-k="${k}" style="cursor:pointer"><span class="q" style="width:auto;padding:0 8px">${c.table ? table(c.table)?.n || c.tn || '—' : c.room}</span><span class="t"><b>${title(c)} · ${outlet(c.outlet).n}</b><span>${c.covers} kişi · ${dur(c.opened)}${pend ? ` · <i>${pend} ürün gönderilmedi</i>` : ''}</span></span>${c.bill ? '<span class="tag t-amb">Hesap</span>' : ''}<span class="a num">${money(totals(c).total)}</span></div>`; }).join('')}</div>` : '<div class="empty">Açık adisyonunuz yok</div>'}</div>`;
 }
 
 function profileView() {
@@ -720,7 +790,7 @@ const A = {
   loginAs: t => { UI.loginAs = t.dataset.s; UI.pin = ''; render(); },
   loginBack: () => { UI.loginAs = null; render(); },
   pin: t => { if (UI.pin.length >= 4) return; UI.pin += t.dataset.n; render();
-    if (UI.pin.length === 4) setTimeout(() => { if (UI.pin === '1234') { UI.user = UI.loginAs; localStorage.setItem(USER_KEY, UI.user); UI.loginAs = null; UI.pin = ''; render(); toast('Hoş geldin, ' + first(UI.user)); } else { UI.pin = ''; render(); toast('PIN hatalı'); } }, 150); },
+    if (UI.pin.length === 4) setTimeout(() => { if (UI.pin === pinOf(UI.loginAs)) { UI.user = UI.loginAs; localStorage.setItem(USER_KEY, UI.user); UI.loginAs = null; UI.pin = ''; render(); toast('Hoş geldin, ' + first(UI.user)); } else { UI.pin = ''; render(); toast('PIN hatalı'); } }, 150); },
   pinDel: () => { UI.pin = UI.pin.slice(0, -1); render(); },
   noPwa: () => { localStorage.setItem('renstek-posm-nopwa', '1'); render(); },
   logout: () => { UI.user = null; UI.ck = null; localStorage.removeItem(USER_KEY); render(); },
@@ -732,6 +802,17 @@ const A = {
   mine: () => { UI.mine = !UI.mine; render(); },
   openTbl: t => { const id = t.dataset.t; mut(() => { if (!S.open[id]) S.open[id] = { id: 'A' + (S.seq++), outlet: table(id).outlet, table: id, room: null, covers: 2, staff: UI.user, opened: Date.now(), lines: [], disc: null, src: 'posm' }; });
     UI.ck = id; render(); if (!S.open[id].lines.length) coversSheet(true); },
+  xtbl: () => { S = load(); const o = outlet(UI.outlet); UI.xt = { n: nextExtraName(S, o.id), seats: 4, area: UI.area !== 'all' && S.tables.some(t => t.outlet === o.id && t.area === UI.area) ? UI.area : 'Ek masalar', temp: true }; xtSheet(); },
+  xtSeats: t => { xtKeep(); UI.xt.seats = +t.dataset.n; xtSheet(); },
+  xtArea: t => { xtKeep(); UI.xt.area = t.dataset.v; xtSheet(); },
+  xtTemp: () => { xtKeep(); UI.xt.temp = !UI.xt.temp; xtSheet(); },
+  xtAdd: () => {
+    xtKeep(); let r;
+    mut(() => { r = addExtraTable(S, UI.outlet, UI.xt.n, UI.xt.seats, UI.xt.area, UI.xt.temp);
+      if (r.t) S.open[r.t.id] = { id: 'A' + (S.seq++), outlet: UI.outlet, table: r.t.id, room: null, covers: Math.min(2, r.t.seats), staff: UI.user, opened: Date.now(), lines: [], disc: null, src: 'posm' }; });
+    if (r.err) { toast(r.err); return; }
+    closeSheet(); UI.ck = r.t.id; render(); coversSheet(true);
+  },
   openKey: t => { UI.ck = t.dataset.k; S = load(); render(); },
   back: () => { const c = ck(); if (c && !c.lines.length) mut(() => { delete S.open[UI.ck]; }); else if (c && c.lines.some(l => !l.sent)) toast('Gönderilmemiş ürünler var'); UI.ck = null; render(); },
   pick: () => { UI.pick = true; UI.q = ''; render(); },
@@ -792,6 +873,17 @@ const A = {
       <label class="search" style="margin-top:12px">${ic('search', 's')}<input id="gq" placeholder="Oda no veya isim" autocomplete="off" inputmode="search"></label><div class="acts" id="glist">${guestOpts(ih.list)}</div>`); },
   rsPick: t => { const g = inHouse().list.find(x => x.id === t.dataset.id); let k; mut(() => { const c = { id: 'A' + (S.seq++), outlet: 'rs', table: null, room: g.room, guest: g.guest, resId: g.id, covers: 1, staff: UI.user, opened: Date.now(), lines: [], disc: null, src: 'posm' }; k = c.id; S.open[k] = c; }); UI.ck = k; closeSheet(); UI.pick = true; render(); }
 };
+/* ek masa: isim ve kişi sayısıyla yeni masa */
+function xtSheet() {
+  const o = outlet(UI.outlet), X = UI.xt, areas = [...new Set(S.tables.filter(t => t.outlet === o.id && !t.extra).map(t => t.area)), 'Ek masalar'];
+  sheet(`<h2>Ek masa · ${esc(o.n)}</h2><div class="muted" style="font-size:13.5px">İsim ve kişi sayısıyla yeni masa aç</div>
+    <div class="sect">Masa adı / numarası</div><input id="xtN" class="xin" value="${esc(X.n)}" maxlength="24" autocomplete="off" enterkeyhint="done">
+    <div class="sect">Kişi sayısı</div><div class="nums" style="margin-top:0">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => `<button class="${+X.seats === n ? 'on' : ''}" data-a="xtSeats" data-n="${n}">${n}</button>`).join('')}</div>
+    <div class="sect">Alan</div><div class="chips">${areas.map(a => `<button class="chip${X.area === a ? ' on' : ''}" data-a="xtArea" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+    <button class="opt" data-a="xtTemp" style="margin-top:14px"><span class="t"><b>Geçici masa</b><span>${X.temp ? 'Hesap kapanınca masa kendiliğinden kalkar' : 'Kalıcı: kasadan kaldırılana kadar kalır'}</span></span><span class="sw${X.temp ? ' on' : ''}"></span></button>
+    <button class="btn btn-filled btn-block" data-a="xtAdd" style="margin-top:14px">${ic('plus', 's')} Ekle ve aç</button>`);
+}
+const xtKeep = () => { const i = $('#xtN'); if (i) UI.xt.n = i.value; };
 function coversSheet(isNew) {
   const c = ck();
   sheet(`<h2>${isNew ? title(c) + ' açıldı' : 'Kişi sayısı'}</h2><div class="muted" style="font-size:13.5px">Kaç kişi oturuyor?</div>
@@ -809,12 +901,13 @@ document.addEventListener('input', e => {
   if (e.target.id === 'gq') $('#glist').innerHTML = guestOpts(inHouse().list, e.target.value);
 });
 addEventListener('storage', e => {
-  if (e.key !== KEY) return; S = load();
+  if (e.key === SETUP_KEY) { S = load(); checkUser(); if (UI.ck && !S.open[UI.ck]) UI.ck = null; render(); toast('İşletme kurulumu güncellendi'); return; }
+  if (e.key !== KEY) return; S = load(); checkUser();
   if (!$('#scrim').classList.contains('open') && document.activeElement.tagName !== 'INPUT') render();
 });
 setInterval(() => { if (UI.user && !UI.ck && !$('#scrim').classList.contains('open')) { S = load(); render(); } }, 30000);
 
-applyTheme(); render();
+checkUser(); applyTheme(); render();
 }); // RenstekSync.ready
 </script>
 </body>

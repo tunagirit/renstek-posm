@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v1.0.4-455a64?style=for-the-badge" alt="v1.0.4">
+  <img src="https://img.shields.io/badge/version-v1.1.0-455a64?style=for-the-badge" alt="v1.1.0">
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@ Demo PIN: **1234**. Data stays in your own browser.
 | | |
 |---|---|
 | 🔐 **Login** | Pick the waiter, enter a 4-digit PIN. |
-| 🪑 **Tables** | Restaurant, Lobby Bar, Pool Bar and Room Service; areas, “my tables”, open amount and time seated. |
+| 🪑 **Tables** | Restaurant, Lobby Bar, Pool Bar and Room Service; areas, “my tables”, open amount and time seated; open an **extra table** with a name and seat count from the phone. |
 | ➕ **Ordering** | Category chips, search, one-tap +/−, quick kitchen notes (rare, no onion, no ice…). |
 | 🍦 **Options** | Required choices (ice-cream flavours, coffee sugar) in a centred pop-up; tap a line → **Ingredients** to remove items (“no onion”). |
 | 🍳 **Kitchen** | New items stay pending until sent; sent items are marked. |
@@ -62,6 +62,8 @@ Demo PIN: **1234**. Data stays in your own browser.
 ### 🖥️ Local server
 Install **[Renstek Server](https://github.com/tunagirit/renstek-server)** on a small in-house server (mini PC, Raspberry Pi, Linux or Windows) and open the app from it: data is stored on the server and every device on the same Wi-Fi sees changes instantly.
 
+Design your business on the server's **setup** page (`http://<server>:3000/kurulum`): outlets, tables and waiters are defined there and the app picks it up automatically.
+
 ---
 
 <a id="türkçe"></a>
@@ -77,7 +79,7 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 | | |
 |---|---|
 | 🔐 **Giriş** | Garsonu seç, 4 haneli PIN gir. |
-| 🪑 **Masalar** | Restoran, Lobi Bar, Havuz Bar ve Oda servisi; alanlar, “benim masalarım”, açık tutar ve oturma süresi. |
+| 🪑 **Masalar** | Restoran, Lobi Bar, Havuz Bar ve Oda servisi; alanlar, “benim masalarım”, açık tutar ve oturma süresi; telefondan isim ve kişi sayısıyla **ek masa**. |
 | ➕ **Sipariş** | Kategori çipleri, arama, tek dokunuşla +/−, hızlı mutfak notları (az pişmiş, soğansız, buzsuz…). |
 | 🍦 **Seçenekler** | Zorunlu çeşit seçimi (dondurma aroması, kahve şekeri) ekranın ortasında açılır; satıra dokun → **Malzemeler** ile malzeme çıkar (“soğansız”). |
 | 🍳 **Mutfak** | Yeni ürünler gönderilene kadar bekler; gönderilenler işaretlenir. |
@@ -95,6 +97,8 @@ Demo PIN: **1234**. Veriler yalnızca senin tarayıcında saklanır.
 
 ### 🖥️ Yerel sunucu
 **[Renstek Server](https://github.com/tunagirit/renstek-server)**'ı işletmedeki küçük bir sunucuya (mini PC, Raspberry Pi; Linux veya Windows) kurup uygulamayı oradan açın: veriler sunucuda saklanır, aynı Wi-Fi ağındaki tüm cihazlar değişiklikleri anında görür.
+
+İşletmenizi sunucunun **kurulum** sayfasında (`http://<sunucu>:3000/kurulum`) tasarlayın: satış noktalarını, masaları ve garsonları oradan tanımlarsınız; uygulama kurulumu kendiliğinden alır.
 
 ### ▶️ Canlı demo
 **https://tunagirit.github.io/renstek-posm/** — en iyi telefonda; bilgisayarda telefon boyutunda bir çerçevede açılır.

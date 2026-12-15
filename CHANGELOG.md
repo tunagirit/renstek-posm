@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü
 
+## [1.1.0] – 2026-12-15
+
+### Eklenenler
+- **Renstek Server kurulumu:** satış noktaları, masalar ve garson listesi sunucudaki işletme kurulumundan gelir. Garsonlar kurulumda verilen **kendi PIN'leriyle** girer (demo PIN 1234 yalnızca kurulum yokken geçerlidir); kurulumdan çıkarılan garsonun oturumu kapanır
+- **Ek masa:** Masalar ekranındaki **Ek masa** ile isim ve kişi sayısı verip telefondan anında yeni masa açılır; alan seçilebilir, geçici masalar hesap kapanınca kalkar
+
 ## [1.0.4] – 2026-12-14
 
 ### Düzeltilenler
