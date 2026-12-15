@@ -1,30 +1,32 @@
 # Değişiklik Günlüğü
 
-## [1.3.2] – 2026-12-15
+## [1.0.9] – 2026-12-15
+
+> Sürüm numaraları baştan sıralı hale getirildi (1.0.0 → 1.0.9 → 1.1.0 …). Bu sürüm önce v1.3.2 olarak yayımlanmıştı.
 
 ### Eklenenler
 - **Yeni sürüm bildirimi her cihazda:** Renstek Server güncellenince açık ekranlarda (tarayıcı, ana ekran uygulaması, iPhone/iPad dahil) "Yeni sürüm yüklendi · **Yenile**" bildirimi çıkar; uzun süre açık kalan kasa ve telefonlar da yeni sürüme geçer
 - Android uygulamasında sunucuda yeni kurulum dosyası varsa "**Güncelle**" bildirimi; uygulama kendini günceller
-## [1.3.1] – 2026-12-15
+## [1.0.8] – 2026-12-15
 
 ### Eklenenler
 - **Uygulama içinden güncelleme:** sunucuya yeni sürüm gelince (sunucuda `update.sh`) uygulama açılışta **Yeni sürüm bulundu** der; **Güncelle**'ye dokununca yeni APK uygulamanın içinde indirilir ve Android'in kurulum ekranı açılır, ayarlar ve kayıtlı sunucu korunur. Uygulama açıkken de yarım saatte bir denetlenir, üstte bildirim çıkar
 - Profil → Sunucu ayarları → **Güncellemeleri kontrol et**
 
-## [1.3.0] – 2026-12-15
+## [1.0.7] – 2026-12-15
 
 ### Eklenenler
 - **Porsiyon:** ürüne dokununca açılan pencerede **½, 1, 1,5, 2 porsiyon** seçilir, fiyat porsiyona göre hesaplanır; birden fazla adetli satırda yalnızca 1 adedinin porsiyonu değiştirilebilir
 - **Android uygulaması:** `renstek-posm-<sürüm>.apk` ile POSM telefona uygulama olarak kurulur (Rust/Tauri). İlk açılışta sunucu Wi-Fi'da otomatik aranır ya da IP adresi yazılır; adres saklanır. Dosya Renstek Server ana sayfasındaki **Cihaz uygulamaları** bölümünden indirilebilir
 - Profil → **Sunucu ayarları**: bağlı sunucuyu değiştirir
 
-## [1.2.0] – 2026-12-15
+## [1.0.6] – 2026-12-15
 
 ### Eklenenler
 - **Kişilere yazma:** masada **Kişilere ayır** ile isim eklenir (ya da kişi sayısı kadar "Kişi 1, Kişi 2…" oluşturulur). Ürün eklerken **Kime** çipinden kişi seçilir; bir ürüne dokunup başka kişiye aktarılabilir, birden fazla adetli üründe yalnızca 1 adedi ayrılabilir. Kişiye yazılmayan ürünler ortaktır
 - **Ara hesap:** ürünler kişilere göre gruplanır, her kişinin ödeyeceği tutar (ortak ürünlerin eşit payı dahil) ya da kişi başı eşit pay gösterilir. Ödeme kasada kişi kişi veya eşit bölünerek alınır
 
-## [1.1.0] – 2026-12-15
+## [1.0.5] – 2026-12-15
 
 ### Eklenenler
 - **Renstek Server kurulumu:** satış noktaları, masalar ve garson listesi sunucudaki işletme kurulumundan gelir. Garsonlar kurulumda verilen **kendi PIN'leriyle** girer (demo PIN 1234 yalnızca kurulum yokken geçerlidir); kurulumdan çıkarılan garsonun oturumu kapanır

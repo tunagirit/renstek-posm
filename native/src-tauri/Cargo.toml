@@ -1,6 +1,6 @@
 [package]
 name = "renstek-posm"
-version = "1.3.2"
+version = "1.0.9"
 description = "Renstek POSM"
 edition = "2021"
 publish = false

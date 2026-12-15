@@ -469,7 +469,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.3.2';
+const VERSION = '1.0.9';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -691,7 +691,7 @@ const paid = ck => r2((ck.pays || []).reduce((a, p) => a + p.amt, 0));
 let S = load();
 function load() { let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} if (!d || d.v !== DATA_V) { d = seed(); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
   if (!d.optsV) { applyProdOpts(d.prods); d.optsV = 1; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // v1.0.2: hazır çeşit / malzeme seçenekleri
-  if (d.optsV < 2) { applyPor(d.prods); d.optsV = 2; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // v1.3.0: yemeklerde porsiyon seçimi
+  if (d.optsV < 2) { applyPor(d.prods); d.optsV = 2; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // v1.0.7: yemeklerde porsiyon seçimi
   if (applySetup(d)) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }   // sunucudaki işletme kurulumu
   OUTLETS = d.outlets && d.outlets.length ? d.outlets : DEF_OUTLETS;
   STAFF = d.waiters && d.waiters.length ? d.waiters.map(w => w.n) : DEF_STAFF;
