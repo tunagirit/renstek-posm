@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [1.1.1] – 2026-12-15
+
+### Değişenler
+- Android uygulaması artık kalıcı imza anahtarıyla imzalanır: bundan sonraki her sürüm, telefondaki uygulamanın üzerine güncelleme olarak kurulur. Daha önce kurulmuş POSM'u bir kereliğine silip bu sürümü kurun
+
 ## [1.1.0] – 2026-12-15
 
 ### Eklenenler
