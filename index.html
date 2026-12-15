@@ -114,6 +114,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tc .me{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
 .tc.open{background:var(--s-low);--tc:var(--primary)}
 .tc.bill{background:var(--amber-container);--tc:var(--amber)}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tc.paid{background:var(--success-container);--tc:var(--success)}
+.tbig{font-size:40px;font-weight:650;text-align:center;margin:14px 0 4px;letter-spacing:-.02em}
+.treq{border:var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;background:var(--s-low)}
+.treq.new{animation:pulse 1.2s ease-in-out 3}@keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 35%,transparent)}}
 .tc.other{background:var(--s-low);--tc:var(--on-surface-v)}
 
 /* order */
@@ -259,9 +264,103 @@ textarea.note:focus{border-color:var(--primary)}
 <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
 <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 2h10v20H7zM11 18h2"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 10h20M6 15h4"/></symbol>
 </defs></svg>
 
+<!-- renstek-print:start -->
+<script>
+/* =====================================================================
+   Renstek fiş yazıcısı ve ödeme (kart) cihazı yardımcıları
+   Kaynak: github.com/tunagirit/renstek-server/client/renstek-print.js
+   Yazıcılar ve ödeme cihazları sunucunun kurulum sayfasında tanımlanır
+   (renstek-setup-v1 → printers, terminals).
+   ===================================================================== */
+(function () {
+  'use strict';
+  const SETUP = 'renstek-setup-v1';
+  const setup = () => { try { const c = JSON.parse(localStorage.getItem(SETUP) || 'null'); return c && c.done ? c : null; } catch (e) { return null; } };
+  const forOutlet = (x, outlet) => !x.outlet || !outlet || x.outlet === outlet;
+  const printers = (role, outlet) => ((setup() || {}).printers || []).filter(p => (!role || (p.roles || []).includes(role)) && forOutlet(p, outlet));
+  const terminals = outlet => ((setup() || {}).terminals || []).filter(t => forOutlet(t, outlet));
+  const online = () => !!(window.RenstekSync && RenstekSync.mode && RenstekSync.mode() === 'server');
+
+  /* Uygulamanın fiş HTML'ini (.receipt) yazıcı satırlarına çevirir: .c ortalı, .r2 sol/sağ, hr çizgi, .big büyük, b kalın */
+  function htmlToJobs(html) {
+    const box = document.createElement('div'); box.innerHTML = html;
+    const recs = box.querySelectorAll('.receipt'), jobs = [];
+    const tl = t => t.replace(/(-?)₺\s?(-?[\d.,]+)/g, '$1$2 TL');
+    const txt = n => tl((n.textContent || '').replace(/\s+/g, ' ').trim());
+    (recs.length ? [...recs] : [box]).forEach(r => {
+      const out = [];
+      const walk = el => {
+        for (const n of el.childNodes) {
+          if (n.nodeType === 3) { const t = txt(n); if (t) out.push({ l: t }); continue; }
+          if (n.nodeType !== 1) continue;
+          const c = n.classList;
+          if (n.tagName === 'HR') out.push({ hr: true });
+          else if (n.tagName === 'BR') continue;
+          else if (c.contains('r2')) { const k = [...n.children]; const a = k[0], b = k[1]; out.push({ l: a ? txt(a) : txt(n), r: b ? txt(b) : '', b: (a && a.tagName === 'B') || (b && b.tagName === 'B') }); }
+          else if (c.contains('c')) {
+            let seg = [], bold = false; const flush = () => { const t = tl(seg.join('').replace(/\s+/g, ' ').trim()); if (t) out.push({ l: t, a: 'c', b: bold || c.contains('big'), big: c.contains('big') }); seg = []; bold = false; };
+            for (const m of n.childNodes) { if (m.nodeName === 'BR') flush(); else { if (m.nodeName === 'B') bold = true; seg.push(m.textContent || ''); } }
+            flush();
+          }
+          else if (c.contains('kl')) for (const m of n.children) out.push(m.tagName === 'B' ? { l: txt(m), b: true, big: true } : { l: '  ' + txt(m), b: m.classList.contains('x') });
+          else if (c.contains('md')) out.push({ l: '   ' + txt(n) });
+          else if (n.style && n.style.height && !txt(n)) out.push({ feed: 1 });
+          else if (n.children.length) walk(n);
+          else { const t = txt(n); if (t) out.push({ l: t, b: n.tagName === 'B' }); }
+        }
+      };
+      walk(r);
+      if (window.RenstekDemo && RenstekDemo.licensed && !RenstekDemo.licensed()) out.push({ hr: true }, { l: 'DEMO SÜRÜM - geçerli belge değildir', a: 'c', b: true });
+      jobs.push(out);
+    });
+    return jobs;
+  }
+
+  async function send(p, html, opt = {}) {
+    for (const lines of htmlToJobs(html)) {
+      const r = await fetch('/api/print', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ printer: p.id, lines, cut: true, drawer: !!opt.drawer }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Yazdırılamadı');
+    }
+    return p.n;
+  }
+  /* role ('bill' | 'kitchen') için tanımlı yazıcıya gönderir. Yazıcı yoksa false döner (uygulama kendi yazdırma penceresini açar). */
+  async function print(role, outlet, html, opt) {
+    const p = online() && printers(role, outlet)[0];
+    if (!p) return false;
+    await send(p, html, opt);
+    return p;
+  }
+
+  /* ---------- ödeme cihazı istekleri (adisyonun içinde: ck.preq) ---------- */
+  const pid = () => 'PR' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  /* yeni istek: { id, amt, tid, tn, kind, st: 'wait', at, by, who?, part?, n? } */
+  function request(ck, term, amt, by, extra = {}) {
+    ck.preq = Object.assign({ id: pid(), amt: Math.round(amt * 100) / 100, tid: term.id, tn: term.n, kind: term.kind || 'classic', st: 'wait', at: Date.now(), by: by || '' }, extra);
+    return ck.preq;
+  }
+  /* sonucu adisyona işler: onaylanırsa kart ödemesi eklenir */
+  function settle(ck, ok, info = {}) {
+    const q = ck && ck.preq; if (!q || q.st !== 'wait') return null;
+    q.st = ok ? 'ok' : 'fail'; q.done = Date.now(); if (info.ref) q.ref = String(info.ref).slice(0, 40); if (info.msg) q.msg = String(info.msg).slice(0, 80);
+    if (ok) {
+      const pay = { m: 'card', amt: q.amt, term: q.tn, at: q.done }; if (q.ref) pay.ref = q.ref;
+      if (q.who) pay.who = q.who; if (q.part) { pay.part = true; ck.split = q.n; }
+      (ck.pays = ck.pays || []).push(pay);
+    }
+    return q;
+  }
+  const cancel = ck => { if (ck && ck.preq && ck.preq.st === 'wait') { ck.preq.st = 'cancel'; ck.preq.done = Date.now(); } };
+  /* Android POS cihazında yerel ödeme köprüsü (cihaz markasına özel APK sürümünde) varsa onu kullanır */
+  const nativePay = () => window.RenstekPay && typeof window.RenstekPay.pay === 'function' ? window.RenstekPay : null;
+
+  window.RenstekPrint = { setup, printers, terminals, online, htmlToJobs, send, print, request, settle, cancel, nativePay };
+})();
+</script>
+<!-- renstek-print:end -->
 <!-- renstek-sync:start -->
 <script data-app="renstek-posm" data-keys="renstek-pos-v1,renstek-pms-v1" data-ro="renstek-setup-v1">
 /* =====================================================================
@@ -478,7 +577,7 @@ RenstekSync.ready.then(() => {
    telefondan açılan masa ve gönderilen siparişler POS
    kasasında anında görünür; ödeme kasada alınır.
    ========================================================= */
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const DATA_V = '1.0.0';   // Renstek POS ile ortak veri biçimi — değişmedikçe sürüm yükseltmesi verileri sıfırlamaz
 const KEY = 'renstek-pos-v1';
 const PMS_KEY = 'renstek-pms-v1';
@@ -734,6 +833,7 @@ function closeSheet() { $('#scrim').classList.remove('open'); }
 
 function render() {
   const v = $('#view');
+  if (termId()) { v.innerHTML = termView(); return; }
   if (!UI.user) { v.innerHTML = loginView(); return; }
   if (UI.ck && !ck()) { UI.ck = null; UI.pick = false; }
   if (UI.ck && UI.pick) { const sc = $('.body')?.scrollTop; v.innerHTML = pickView(); if (UI.keepScroll && sc != null) $('.body').scrollTop = sc; UI.keepScroll = false; return; }
@@ -749,7 +849,8 @@ function tabsHtml() {
 function loginView() {
   if (!UI.loginAs) return `<div class="login"><img class="logo" src="assets/icon.svg" alt=""><h1 class="wm" style="font-size:26px">renstek <span>posm</span></h1><p>Garson girişi · çalışanını seç</p>
     <div style="display:flex;flex-direction:column;gap:8px">${STAFF.map(s => `<button class="opt" data-a="loginAs" data-s="${s}"><span class="nb">${s.split(' ').map(x => x[0]).join('')}</span><span class="t"><b>${s}</b><span>Servis personeli</span></span>${ic('back', 's')}</button>`).join('').replaceAll(ic('back', 's'), `<svg class="ic s" style="transform:rotate(180deg)"><use href="#i-back"/></svg>`)}</div>
-    ${S.waiters && S.waiters.length ? '' : '<p class="muted" style="font-size:12.5px;margin:auto 0 0;padding-top:20px;text-align:center">Demo · PIN: 1234</p>'}</div>`;
+    ${S.waiters && S.waiters.length ? '' : '<p class="muted" style="font-size:12.5px;margin:auto 0 0;padding-top:20px;text-align:center">Demo · PIN: 1234</p>'}
+    ${androidTerms().length ? `<button class="btn btn-tonal btn-block" data-a="termSheet" style="margin-top:16px">${ic('card', 's')} Bu cihaz ödeme (POS) cihazı</button>` : ''}</div>`;
   return `<div class="login"><button class="ibtn" data-a="loginBack" style="margin:-8px 0 8px -8px">${ic('back')}</button><h1>${esc(UI.loginAs)}</h1><p>PIN kodunu gir</p>
     <div class="pin">${[0, 1, 2, 3].map(i => `<i class="${UI.pin.length > i ? 'f' : ''}"></i>`).join('')}</div>
     <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="pin" data-n="${n}">${n}</button>`).join('')}<span></span><button data-a="pin" data-n="0">0</button><button data-a="pinDel">${ic('back')}</button></div></div>`;
@@ -775,7 +876,7 @@ function tablesView() {
     ${areas.filter(a => shown.some(t => t.area === a)).map(a => `<div class="sect">${a}</div><div class="tgrid">${shown.filter(t => t.area === a).map(t => S.open[t.id] ? tcard(t.id, S.open[t.id], t.n) : `<button class="tc" data-a="openTbl" data-t="${t.id}"><b>${esc(t.n)}</b><span>${t.seats} kişilik${t.extra ? ' · ek' : ''}</span><span class="amt muted" style="font-weight:500;color:var(--on-surface-v)">Boş</span></button>`).join('')}</div>`).join('') || '<div class="empty" style="margin-top:12px">Size ait açık masa yok</div>'}</div>`;
 }
 function tcard(k, c, name, sub) {
-  const mine = c.staff === UI.user, cls = c.bill ? 'bill' : mine ? 'open' : 'other';
+  const mine = c.staff === UI.user, cls = fullyPaid(c) ? 'paid' : c.bill || waitingCard(c) ? 'bill' : mine ? 'open' : 'other';
   return `<button class="tc ${cls}" data-a="openKey" data-k="${k}"><b>${name}</b><span>${sub || (c.covers + ' kişi · ' + esc(first(c.staff)))}</span><span>${dur(c.opened)}</span><span class="amt num">${money(totals(c).total)}</span>${mine ? '<i class="me"></i>' : ''}</button>`;
 }
 
@@ -801,6 +902,7 @@ function profileView() {
       <button class="opt" data-a="theme">${ic('moon')}<span class="t"><b>Koyu tema</b><span>${UI.theme === 'dark' ? 'Açık' : 'Kapalı'}</span></span></button>
       <div class="opt" style="cursor:default">${ic('bed')}<span class="t"><b>Renstek PMS</b><span>${ih.live ? ih.list.length + ' konaklayan misafir · bağlı' : 'Bağlı değil · demo misafirler'}</span></span></div>
       <a class="opt" href="../renstek-pos/" style="text-decoration:none;color:inherit">${ic('receipt')}<span class="t"><b>Renstek POS kasası</b><span>Ödemeler kasada alınır</span></span></a>
+      ${androidTerms().length ? `<button class="opt" data-a="termSheet">${ic('card')}<span class="t"><b>Ödeme cihazı modu</b><span>Bu cihaz Android POS ise: kasadan gelen tutarları gösterir</span></span></button>` : ''}
       <button class="opt" data-a="logout" style="color:var(--error)">${ic('out')}<span class="t"><b>Çıkış yap</b></span></button></div></div>`;
 }
 
@@ -808,7 +910,7 @@ function orderView() {
   const c = ck(), t = totals(c), pend = c.lines.filter(l => !l.sent), pendQ = pend.reduce((a, l) => a + l.qty, 0);
   const lineHtml = (l, i) => `<div class="ln${l.sent ? '' : ' new'}" data-a="lineSheet" data-i="${i}" style="cursor:pointer"><span class="q num">${l.qty}</span><span class="t"><b>${esc(l.n)}</b><span>${whoOf(c, l) ? '<em class="who">' + esc(whoOf(c, l)) + '</em>' : ''}${l.sent ? 'Mutfağa gitti' : 'Gönderilmedi'}${modsText(l) ? ' · <em class="mods">' + esc(modsText(l)) + '</em>' : ''}${l.note ? ' · <i>' + esc(l.note) + '</i>' : ''}</span></span><span class="a num">${money(l.price * l.qty)}</span></div>`;
   const sent = c.lines.map((l, i) => [l, i]).filter(([l]) => l.sent), neu = c.lines.map((l, i) => [l, i]).filter(([l]) => !l.sent);
-  return `<header class="top"><button class="ibtn" data-a="back" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>${title(c)}${c.bill ? ' <span class="tag t-amb">Hesap istendi</span>' : ''}</h1><div class="sub">${outlet(c.outlet).n} · ${c.covers} kişi · ${esc(first(c.staff))} · ${dur(c.opened)}${c.guest ? ' · ' + esc(c.guest) : ''}</div></div>
+  return `<header class="top"><button class="ibtn" data-a="back" style="margin-left:-8px">${ic('back')}</button><div class="tt"><h1>${title(c)}${fullyPaid(c) ? ' <span class="tag t-ok">Ödendi</span>' : waitingCard(c) ? ' <span class="tag t-amb">Kartta bekliyor</span>' : c.bill ? ' <span class="tag t-amb">Hesap istendi</span>' : ''}</h1><div class="sub">${outlet(c.outlet).n} · ${c.covers} kişi · ${esc(first(c.staff))} · ${dur(c.opened)}${c.guest ? ' · ' + esc(c.guest) : ''}</div></div>
     <button class="ibtn" data-a="ckMenu">${ic('more')}</button></header>
     <div class="body">
       ${c.staff !== UI.user ? `<div class="tag t-mute" style="height:auto;padding:8px 10px;margin-bottom:10px;white-space:normal;display:flex">Bu masa ${esc(c.staff)} tarafından açıldı.</div>` : ''}
@@ -863,6 +965,71 @@ function guestOpts(list, q) {
   q = (q || '').trim().toLocaleLowerCase('tr');
   const f = list.filter(g => !q || String(g.room).includes(q) || g.guest.toLocaleLowerCase('tr').includes(q)).slice(0, 40);
   return f.length ? f.map(g => `<button class="opt" data-a="rsPick" data-id="${g.id}"><span class="nb num">${g.room}</span><span class="t"><b>${esc(g.guest)}</b><span>${g.board || ''}</span></span></button>`).join('') : '<div class="empty">Eşleşen misafir yok</div>';
+}
+
+
+/* ---------- fiş yazıcısı ve ödeme (kart) cihazı ---------- */
+const TERM_KEY = 'renstek-posm-term';
+const RP = () => window.RenstekPrint && RenstekPrint.online() ? RenstekPrint : null;
+const androidTerms = () => RP() ? RenstekPrint.terminals().filter(t => t.kind === 'android') : [];
+const termId = () => { const id = localStorage.getItem(TERM_KEY); return id && RP() && RenstekPrint.terminals().some(t => t.id === id) ? id : null; };
+const cardTerms = c => RP() ? RenstekPrint.terminals(c.outlet) : [];
+const billPrinter = c => RP() ? RenstekPrint.printers('bill', c.outlet)[0] : null;
+const paidAll = c => r2((c.pays || []).reduce((a, p) => a + p.amt, 0));
+const fullyPaid = c => { const t = totals(c).total; return t > 0 && paidAll(c) >= t - 0.009; };
+const waitingCard = c => c && c.preq && c.preq.st === 'wait';
+const bizName = () => ((RP() && RenstekPrint.setup()) || {}).name || 'RENSTEK';
+function billHtml(c) {
+  const t = totals(c), ps = people(c), now = new Date();
+  const row = l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`;
+  const body = ps.length ? [...ps, null].map(p => [p, c.lines.filter(l => whoOf(c, l) === p)]).filter(([, ls]) => ls.length).map(([p, ls]) => `<div class="r2"><b>${p ? esc(p).toLocaleUpperCase('tr') : 'ORTAK'}</b><b>${p ? money2(shareOf(c, p)) : ''}</b></div>${ls.map(row).join('')}`).join('') : c.lines.map(row).join('');
+  return `<div class="receipt"><div class="c"><b>${esc(bizName())}</b><br>${esc(outlet(c.outlet).n)}</div><hr>
+    <div class="r2"><span>Adisyon</span><span>${c.id}</span></div><div class="r2"><span>${esc(title(c))}</span><span>${c.covers || 1} kişi</span></div>
+    <div class="r2"><span>${now.toLocaleDateString('tr-TR')} ${now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span><span>${esc(c.staff)}</span></div><hr>${body}<hr>
+    ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
+    <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div>
+    ${(c.pays || []).map(p => `<div class="r2"><span>${p.who ? esc(p.who) + ' · ' : ''}${p.m === 'card' ? 'Kredi kartı' : p.m === 'cash' ? 'Nakit' : 'Odaya'}${p.term ? ' · ' + esc(p.term) : ''}</span><span>${money2(p.amt)}</span></div>`).join('')}
+    <hr><div class="c">ARA HESAP — mali değeri yoktur</div></div>`;
+}
+function cardSheet() {
+  const c = ck(); if (!c) return;
+  const rest = r2(totals(c).total - paidAll(c)), ps = people(c).filter(p => dueOf(c, p) > 0.009), terms = cardTerms(c);
+  if (!UI.cp || UI.cp.ck !== c.id) UI.cp = { ck: c.id, who: null, term: terms[0] && terms[0].id };
+  const P = UI.cp, amt = P.who ? dueOf(c, P.who) : rest;
+  if (waitingCard(c)) { sheet(`<h2>Kartla ödeme · ${title(c)}</h2><div class="tbig num">${money2(c.preq.amt)}</div><p class="muted" style="text-align:center;margin:0">${esc(c.preq.tn)} cihazında bekleniyor…</p>
+    <div class="acts"><button class="btn btn-err" data-a="cardCancel">İsteği iptal et</button><button class="btn btn-tonal" data-a="sheetClose">Kapat</button></div>`); return; }
+  sheet(`<h2>Kartla öde · ${title(c)}</h2><div class="muted" style="font-size:13.5px">Kalan ${money2(rest)}</div>
+    ${ps.length ? `<div class="sect">Kim ödüyor?</div><div class="chips"><button class="chip${P.who ? '' : ' on'}" data-a="cpWho" data-i="-1">Kalanın tamamı</button>${ps.map((p, i) => `<button class="chip${P.who === p ? ' on' : ''}" data-a="cpWho" data-i="${i}">${esc(p)} <small class="num">${money(dueOf(c, p))}</small></button>`).join('')}</div>` : ''}
+    <div class="sect">Ödeme cihazı</div><div class="chips">${terms.map(x => `<button class="chip${P.term === x.id ? ' on' : ''}" data-a="cpTerm" data-v="${x.id}">${esc(x.n)}</button>`).join('')}</div>
+    <div class="tbig num">${money2(amt)}</div>
+    <button class="btn btn-filled btn-block" data-a="cardGo" style="margin-top:8px">${ic('card', 's')} ${terms.find(x => x.id === P.term)?.kind === 'android' ? 'Cihaza gönder' : 'Tutarı cihaza gireceğim'}</button>`);
+}
+/* klasik (tuşlu) POS: tutar ekranda, sonuç elle işaretlenir */
+function classicSheet(c, term, amt) {
+  sheet(`<h2>${esc(term.n)} · ${title(c)}</h2><div class="muted" style="font-size:13.5px">Bu tutarı POS cihazına girin, kartı okutun</div>
+    <div class="tbig num">${money2(amt)}</div><p class="muted" style="text-align:center;font-size:13px;margin:0">Cihaz “ONAYLANDI” yazınca işaretleyin</p>
+    <div class="acts"><button class="btn btn-err" data-a="cardNo">Reddedildi</button><button class="btn btn-ok" data-a="cardYes">${ic('check', 's')} Onaylandı</button></div>`);
+}
+/* ödeme cihazı modu (Android POS üzerinde çalışan POSM) */
+let termSeen = new Set();
+function termView() {
+  const id = termId(), term = RenstekPrint.terminals().find(t => t.id === id);
+  const all = Object.entries(S.open).filter(([, c]) => c.preq && c.preq.tid === id);
+  const wait = all.filter(([, c]) => c.preq.st === 'wait').sort((a, b) => a[1].preq.at - b[1].preq.at);
+  const fresh = wait.filter(([, c]) => !termSeen.has(c.preq.id));
+  if (fresh.length) { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); beep(); fresh.forEach(([, c]) => termSeen.add(c.preq.id)); }
+  const done = all.filter(([, c]) => c.preq.st !== 'wait').sort((a, b) => b[1].preq.done - a[1].preq.done).slice(0, 6);
+  return `<header class="top"><div class="tt"><h1>${ic('card', 's')} ${esc(term.n)}</h1><div class="sub">Ödeme cihazı · ${RenstekPrint.nativePay() ? 'cihaz ödeme uygulamasına bağlı' : 'sonuç elle işaretlenir'}</div></div><button class="ibtn" data-a="termExit" title="Ödeme cihazı modundan çık">${ic('out')}</button></header>
+    <div class="body">${wait.length ? wait.map(([k, c]) => `<div class="treq${fresh.some(f => f[0] === k) ? ' new' : ''}"><div class="between"><b style="font-size:17px">${esc(title(c))}</b><span class="muted" style="font-size:12.5px">${esc(c.preq.by || c.staff)} · ${new Date(c.preq.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></div>
+        ${c.preq.who ? `<div class="muted" style="font-size:13px">${esc(c.preq.who)} ödüyor</div>` : ''}<div class="tbig num">${money2(c.preq.amt)}</div>
+        <button class="btn btn-filled btn-block" data-a="termTake" data-k="${esc(k)}">${ic('card', 's')} Ödemeyi al</button></div>`).join('')
+      : `<div class="empty" style="margin-top:30px">Bekleyen ödeme yok.<br>Kasadan ya da garson telefonundan tutar gönderilince burada görünür.</div>`}
+      ${done.length ? `<div class="sect">Son işlemler</div><div class="lines">${done.map(([, c]) => `<div class="ln"><span class="t"><b>${esc(title(c))}</b><span>${new Date(c.preq.done).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</span></span><b class="num">${money2(c.preq.amt)}</b><span class="tag ${c.preq.st === 'ok' ? 't-ok' : 't-mute'}">${c.preq.st === 'ok' ? 'Onaylandı' : c.preq.st === 'cancel' ? 'İptal' : 'Reddedildi'}</span></div>`).join('')}</div>` : ''}</div>`;
+}
+function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.value = .15; o.start(); o.stop(a.currentTime + .25); } catch (e) {} }
+function termSettle(k, ok, info) {
+  let q; mut(() => { const c = S.open[k]; q = c && RenstekPrint.settle(c, ok, info); if (q && ok && fullyPaid(c)) c.bill = false; });
+  closeSheet(); if (q) toast(ok ? `${money2(q.amt)} onaylandı · kasaya bildirildi` : 'Ödeme reddedildi · kasaya bildirildi');
 }
 
 /* ---------- işlemler ---------- */
@@ -949,11 +1116,41 @@ const A = {
       <button class="opt" data-a="peopleSheet">${ic('user')}<span class="t"><b>Kişiler</b><span>${people(c).length ? people(c).map(esc).join(', ') : 'Ürünleri isimle kişilere yazın'}</span></span></button>
       <button class="opt" data-a="bill">${ic('bell')}<span class="t"><b>${c.bill ? 'Hesap isteğini kaldır' : 'Hesap istendi'}</b><span>Kasaya bildirilir</span></span></button>
       <button class="opt" data-a="showBill" ${c.lines.length ? '' : 'disabled'}>${ic('receipt')}<span class="t"><b>Hesabı göster</b><span>Misafire ara hesap</span></span></button>
+      ${billPrinter(c) ? `<button class="opt" data-a="printBill" ${c.lines.length ? '' : 'disabled'}>${ic('receipt')}<span class="t"><b>Hesabı yazdır</b><span>${esc(billPrinter(c).n)} · kağıt fiş</span></span></button>` : ''}
+      ${cardTerms(c).length ? `<button class="opt" data-a="cardSheet" ${c.lines.length && !fullyPaid(c) ? '' : 'disabled'}>${ic('card')}<span class="t"><b>Kartla öde</b><span>${waitingCard(c) ? 'Cihazda bekliyor · ' + money2(c.preq.amt) : 'Tutarı POS cihazına gönder'}</span></span></button>` : ''}
       ${free.length ? `<button class="opt" data-a="moveSheet">${ic('swap')}<span class="t"><b>Masa taşı</b><span>${free.length} boş masa</span></span></button>` : ''}
       ${c.staff !== UI.user ? `<button class="opt" data-a="takeOver">${ic('user')}<span class="t"><b>Masayı devral</b><span>${esc(c.staff)} → ${esc(UI.user)}</span></span></button>` : ''}</div>`); },
   covers: () => coversSheet(false),
   setCovers: t => { mut(() => { ck().covers = +t.dataset.n; }); closeSheet(); },
   bill: () => { let b; mut(() => { const c = ck(); c.bill = !c.bill; b = c.bill; }); closeSheet(); toast(b ? 'Kasaya hesap isteği gönderildi' : 'Hesap isteği kaldırıldı'); },
+  printBill: () => { const c = ck(); closeSheet(); RenstekPrint.print('bill', c.outlet, billHtml(c)).then(p => toast(p ? 'Yazdırılıyor: ' + p.n : 'Yazıcı bulunamadı')).catch(e => toast(e.message)); },
+  cardSheet: () => cardSheet(),
+  cpWho: t => { const c = ck(), p = people(c).filter(x => dueOf(c, x) > 0.009)[+t.dataset.i]; UI.cp.who = p || null; cardSheet(); },
+  cpTerm: t => { UI.cp.term = t.dataset.v; cardSheet(); },
+  cardGo: () => {
+    const c = ck(), P = UI.cp, term = cardTerms(c).find(x => x.id === P.term); if (!term) return;
+    const amt = P.who ? dueOf(c, P.who) : r2(totals(c).total - paidAll(c)); if (!(amt > 0)) return;
+    if (term.kind === 'android') { mut(() => { RenstekPrint.request(ck(), term, amt, UI.user, P.who ? { who: P.who } : {}); }); closeSheet(); toast(term.n + ' cihazına gönderildi'); return; }
+    UI.cp.amt = amt; classicSheet(c, term, amt);
+  },
+  cardYes: () => { const P = UI.cp, term = cardTerms(ck()).find(x => x.id === P.term); let full;
+    mut(() => { const c = ck(); RenstekPrint.request(c, term, P.amt, UI.user, P.who ? { who: P.who } : {}); RenstekPrint.settle(c, true); full = fullyPaid(c); if (full) c.bill = false; });
+    UI.cp = null; closeSheet(); toast(full ? 'Ödendi · hesap kasada kapatılacak' : money2(P.amt) + ' kartla alındı'); },
+  cardNo: () => { closeSheet(); toast('Ödeme reddedildi'); },
+  cardCancel: () => { mut(() => RenstekPrint.cancel(ck())); closeSheet(); toast('İstek iptal edildi'); },
+  termSheet: () => { const ts = androidTerms(), cur = localStorage.getItem(TERM_KEY);
+    sheet(`<h2>Ödeme cihazı modu</h2><div class="muted" style="font-size:13.5px">Bu telefon/cihaz kurulumda tanımlı hangi Android POS? Kasadan ve garsonlardan gelen tutarlar bu ekranda görünür.</div>
+      <div class="acts" style="display:flex;flex-direction:column;gap:8px">${ts.map(t => `<button class="opt" data-a="termSet" data-v="${t.id}">${ic('card')}<span class="t"><b>${esc(t.n)}</b><span>${t.id === cur ? 'Seçili' : 'Android POS'}</span></span></button>`).join('')}</div>`); },
+  termSet: t => { localStorage.setItem(TERM_KEY, t.dataset.v); termSeen = new Set(Object.values(S.open).filter(c => c.preq).map(c => c.preq.id)); closeSheet(); render(); },
+  termExit: () => { if (!confirm('Ödeme cihazı modundan çıkılsın mı?')) return; localStorage.removeItem(TERM_KEY); render(); },
+  termTake: t => { const k = t.dataset.k, c = S.open[k], q = c && c.preq; if (!q || q.st !== 'wait') return;
+    const nat = RenstekPrint.nativePay();
+    if (nat) { Promise.resolve(nat.pay({ amount: q.amt, id: q.id, title: title(c) })).then(r => termSettle(k, !!(r && r.ok), r || {})).catch(e => termSettle(k, false, { msg: e && e.message })); return; }
+    sheet(`<h2>${esc(title(c))}</h2><div class="muted" style="font-size:13.5px">Cihazın banka ödeme uygulamasında bu tutarı çekin</div><div class="tbig num">${money2(q.amt)}</div>
+      <p class="muted" style="text-align:center;font-size:13px;margin:0">Ödeme onaylanınca işaretleyin; kasaya hemen bildirilir</p>
+      <div class="acts"><button class="btn btn-err" data-a="termNo" data-k="${esc(k)}">Reddedildi</button><button class="btn btn-ok" data-a="termYes" data-k="${esc(k)}">${ic('check', 's')} Onaylandı</button></div>`); },
+  termYes: t => termSettle(t.dataset.k, true),
+  termNo: t => termSettle(t.dataset.k, false),
   showBill: () => { const c = ck(), t = totals(c);
     const row = l => `<div class="r2"><span>${l.qty} x ${esc(l.n)}</span><span>${money2(l.price * l.qty)}</span></div>${modsText(l) ? `<div class="md">${esc(modsText(l))}</div>` : ''}`, ps = people(c);
     const body = ps.length ? [...ps, null].map(p => [p, c.lines.filter(l => whoOf(c, l) === p)]).filter(([, ls]) => ls.length).map(([p, ls]) => `<div class="r2"><b>${p ? esc(p).toLocaleUpperCase('tr') : 'ORTAK'}</b></div>${ls.map(row).join('')}`).join('<div style="height:6px"></div>') : c.lines.map(row).join('');
@@ -962,8 +1159,8 @@ const A = {
       ${t.disc ? `<div class="r2"><span>İndirim</span><span>-${money2(t.disc)}</span></div>` : ''}${t.svc ? `<div class="r2"><span>Servis</span><span>${money2(t.svc)}</span></div>` : ''}
       <div class="r2"><b>TOPLAM</b><b>${money2(t.total)}</b></div><div class="r2"><span>KDV dahil</span><span>${money2(t.vat)}</span></div>
       ${ps.length ? `<hr>${ps.map(p => `<div class="r2"><span>${esc(p)} öder</span><b>${money2(shareOf(c, p))}</b></div>`).join('')}` : `<hr><div class="r2"><span>${n} kişiye eşit bölünürse</span><b>${money2(r2(t.total / n))}</b></div>`}</div>
-      <p class="muted" style="font-size:12.5px;text-align:center;margin:10px 0 0">Ödeme kasada (Renstek POS) alınır · kişi kişi veya eşit bölünebilir</p>
-      <div class="acts"><button class="btn btn-amb" data-a="billOn">${ic('bell', 's')} Kasaya hesap iste</button></div>`); },
+      <p class="muted" style="font-size:12.5px;text-align:center;margin:10px 0 0">${cardTerms(c).length ? 'Kartla ödeme buradan POS cihazına gönderilebilir; hesap kasada kapatılır' : 'Ödeme kasada (Renstek POS) alınır · kişi kişi veya eşit bölünebilir'}</p>
+      <div class="acts"><button class="btn btn-amb" data-a="billOn">${ic('bell', 's')} Kasaya hesap iste</button>${billPrinter(c) ? `<button class="btn btn-tonal" data-a="printBill">${ic('receipt', 's')} Yazdır</button>` : ''}${cardTerms(c).length && !fullyPaid(c) ? `<button class="btn btn-filled" data-a="cardSheet">${ic('card', 's')} Kartla öde</button>` : ''}</div>`); },
   billOn: () => { mut(() => { ck().bill = true; }); closeSheet(); toast('Kasaya hesap isteği gönderildi'); },
   moveSheet: () => { const c = ck(), free = S.tables.filter(t => t.outlet === c.outlet && !S.open[t.id]);
     sheet(`<h2>Masa taşı</h2><div class="muted" style="font-size:13.5px">${title(c)} → boş masa seçin</div><div class="tgrid" style="margin-top:12px">${free.map(t => `<button class="tc" data-a="move" data-t="${t.id}"><b>${t.n}</b><span>${t.area}</span></button>`).join('')}</div>`); },
@@ -1006,9 +1203,10 @@ document.addEventListener('input', e => {
 addEventListener('storage', e => {
   if (e.key === SETUP_KEY) { S = load(); checkUser(); if (UI.ck && !S.open[UI.ck]) UI.ck = null; render(); toast('İşletme kurulumu güncellendi'); return; }
   if (e.key !== KEY) return; S = load(); checkUser();
+  if (termId()) { if (!$('#scrim').classList.contains('open')) render(); return; }
   if (!$('#scrim').classList.contains('open') && document.activeElement.tagName !== 'INPUT') render();
 });
-setInterval(() => { if (UI.user && !UI.ck && !$('#scrim').classList.contains('open')) { S = load(); render(); } }, 30000);
+setInterval(() => { if ((UI.user || termId()) && !UI.ck && !$('#scrim').classList.contains('open')) { S = load(); render(); } }, termId() ? 5000 : 30000);
 
 checkUser(); applyTheme(); render();
 }); // RenstekSync.ready

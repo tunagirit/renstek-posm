@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [1.1.2] – 2026-12-15
+
+### Eklenenler
+- **Hesabı yazdır:** masa menüsünden ara hesap kasadaki fiş yazıcısından çıkar
+- **Kartla öde:** tutar (tamamı ya da kişinin payı) POS cihazına gönderilir. Klasik POS'ta tutar ekranda gösterilir ve sonuç işaretlenir; Android POS'a istek gider. Ödenen masa kasada **Ödendi** görünür ve kasadan kapatılır
+- **Ödeme cihazı modu:** POSM bir Android POS cihazına kurulup **Bu cihaz ödeme (POS) cihazı** seçilince kasadan ve garsonlardan gelen tutarları ekranında gösterir (sesli ve titreşimli uyarı); ödeme alınınca kasaya bildirir
+
 ## [1.1.1] – 2026-12-15
 
 ### Değişenler
