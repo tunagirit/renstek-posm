@@ -1,20 +1,25 @@
-<p align="center"><img src="assets/icon.svg" width="72" alt="Renstek POSM"></p>
-<h1 align="center">renstek posm</h1>
-
 <p align="center">
-  <b>Mobile ordering for waiters.</b><br/>
-  Open tables, add items and send them to the kitchen from your phone — the till sees it instantly.
+  <img src="docs/afis.png" alt="Renstek POSM">
 </p>
 
 <p align="center">
-  <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Try_the_live_demo-F26B1F?style=for-the-badge" alt="Live demo"></a>
+  <a href="https://tunagirit.github.io/renstek-posm/"><img src="https://img.shields.io/badge/▶_Live_demo-F26B1F?style=for-the-badge" alt="▶ Live demo"></a>
   &nbsp;
-  <img src="https://img.shields.io/badge/version-v0.11.2-455a64?style=for-the-badge" alt="v0.11.2">
+  <a href="https://github.com/tunagirit/renstek-posm/releases/latest"><img src="https://img.shields.io/badge/⬇_Download-111827?style=for-the-badge" alt="⬇ Download"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/design-Renstek%20·%20Inter-F26B1F" alt="Corporate design">
-  <img src="https://img.shields.io/badge/lang-TR-546e7a" alt="TR">
+  <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5">
+  <img src="https://img.shields.io/badge/CSS-663399?style=for-the-badge&logo=css&logoColor=white" alt="CSS">
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust">
+  <img src="https://img.shields.io/badge/Tauri-24C8DB?style=for-the-badge&logo=tauri&logoColor=white" alt="Tauri">
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin">
+</p>
+
+<p align="center">
+  <a href="https://github.com/tunagirit/renstek-posm/releases/latest"><img src="https://img.shields.io/github/v/release/tunagirit/renstek-posm?label=version&color=F26B1F" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Android_%7C_iPhone_%7C_Web-455a64" alt="Android | iPhone | Web">
   <img src="https://img.shields.io/badge/license-All%20rights%20reserved-b71c1c" alt="All rights reserved">
 </p>
 
@@ -25,9 +30,6 @@
   <img src="docs/urun-ekle.png" width="24%" alt="Add items">
   <img src="docs/siparis.png" width="24%" alt="Order">
   <img src="docs/giris.png" width="24%" alt="Login">
-  <br>
-  <img src="docs/cesit.png" width="24%" alt="Çeşit seçimi">
-  <img src="docs/malzeme.png" width="24%" alt="Malzeme çıkarma">
 </p>
 
 ---
