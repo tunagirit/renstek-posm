@@ -1,4 +1,4 @@
-# CHANGELOG.md'deki her sürüm için GitHub Release oluşturur (yoksa)
+# CHANGELOG.md'deki en yeni sürüm için GitHub Release oluşturur (yoksa)
 # ve son sürüme cihaz uygulamasını (native/, Tauri) derleyip ekler.
 # Release, o sürümün son commit'ine etiketlenir; notlar CHANGELOG'daki bölümden alınır.
 name: Release
@@ -32,7 +32,8 @@ jobs:
           if [ "$short" = server ]; then title="Renstek Server"; else title="Renstek ${short^^}"; fi
           ver() { grep -m1 -oP '^## \[\K[0-9][0-9.]*(?=\])' || true; }
           latest="$(ver < CHANGELOG.md)"
-          for v in $(grep -oP '^## \[\K[0-9][0-9.]*(?=\])' CHANGELOG.md | tac); do
+          # yalnız en yeni sürüm: silinen eski yayınlar yeniden oluşturulmaz
+          for v in "$latest"; do
             if gh release view "v$v" >/dev/null 2>&1; then echo "v$v zaten var"; continue; fi
             # sürüm numaraları yeniden düzenlendiğinde eski sürümlerin commit'leri bu dosyada
             target="$(awk -v v="$v" '$1 == v { print $2; exit }' .github/surum-commitleri.txt 2>/dev/null || true)"
