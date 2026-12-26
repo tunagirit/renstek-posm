@@ -112,7 +112,9 @@
   window.RenstekDemo = D;
 
   // ---------- güncelleme bildirimi ----------
-  var newer = function (a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return false; };
+  // numaralar 0.1.0'dan yeniden başladı: 0.x.y, eski 1.x.y'den yenidir
+  var rank = function (v) { v = String(v).split('.').map(function (x) { return Number(x) || 0; }); return [v[0] === 0 && v[1] > 0 ? 1 : 0, v[0], v[1] || 0, v[2] || 0]; };
+  var newer = function (a, b) { a = rank(a); b = rank(b); for (var i = 0; i < 4; i++) { if (a[i] !== b[i]) return a[i] > b[i]; } return false; };
   var clean = function (v) { return String(v).replace(/[^0-9.]/g, ''); };
   var mine = null, toast = null, dismissed = {};
   var pageVersion = function () {

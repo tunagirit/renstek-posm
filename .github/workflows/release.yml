@@ -110,7 +110,11 @@ jobs:
           sed -i 's/manifestPlaceholders\["usesCleartextTraffic"\] = "false"/manifestPlaceholders["usesCleartextTraffic"] = "true"/' "$gradle"
           grep -n usesCleartextTraffic "$gradle" src-tauri/gen/android/app/src/main/AndroidManifest.xml
       - name: Derle
-        run: npx tauri android build --apk --target aarch64 armv7 --config "{\"version\":\"${{ needs.release.outputs.ver }}\"}"
+        run: |
+          ver="${{ needs.release.outputs.ver }}"; IFS=. read -r a b c <<< "$ver"
+          # Android bu gizli sayıya bakar ve hiç küçülmemeli: 0.x.y numaraları eski 1.x.y'nin üstünden devam eder
+          code=$((a * 1000000 + b * 1000 + c)); [ "$a" -gt 0 ] || code=$((code + 2000000))
+          npx tauri android build --apk --target aarch64 armv7 --config "{\"version\":\"$ver\",\"bundle\":{\"android\":{\"versionCode\":$code}}}"
       - name: İmzala ve release'e yükle
         env:
           GH_TOKEN: ${{ github.token }}

@@ -124,9 +124,9 @@ fn info(app: AppHandle) -> serde_json::Value {
     serde_json::json!({ "app": APP, "version": version(&app), "port": DEFAULT_PORT, "platform": platform() })
 }
 
-/// "1.10.2" > "1.9.0"
+/// "1.10.2" > "1.9.0"; numaralar 0.1.0'dan yeniden başladığı için 0.x.y, eski 1.x.y'den yenidir
 fn newer(a: &str, b: &str) -> bool {
-    let p = |v: &str| v.split('.').map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    let p = |v: &str| { let v = v.split('.').map(|x| x.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>(); (v[0] == 0 && v.get(1).is_some_and(|m| *m > 0), v) };
     p(a) > p(b)
 }
 
@@ -311,6 +311,7 @@ mod tests {
     #[tokio::test]
     async fn parses() {
         assert!(newer("1.10.0", "1.9.9") && newer("2.0", "1.99.1") && !newer("1.3.0", "1.3.0") && !newer("1.2.9", "1.3.0"));
+        assert!(newer("0.1.0", "1.1.4") && !newer("1.1.4", "0.1.0") && newer("0.10.0", "0.9.9") && newer("0.1.10", "0.1.9") && !newer("yok", "1.0.0"));
         assert_eq!(parse_addr("127.0.0.1").await.unwrap().port(), 3000);
         assert_eq!(parse_addr("http://127.0.0.1:8080/renstek-pos/").await.unwrap().port(), 8080);
         assert!(parse_addr("  ").await.is_err());
