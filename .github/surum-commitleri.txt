@@ -1,12 +1,17 @@
 # Sürüm numaraları baştan sıralı hale getirildiğinde (eski numara → yeni numara) eski sürümlerin commit'leri.
 # Release iş akışı bir sürümün etiketini oluştururken önce buraya bakar.
 
-1.0.0 61b508ba7055cd32d2ccc510c936d2506e26b602   # eski v1.0.0
-1.0.1 778052693e612f10b1b2be1d901a64068ced11ab   # eski v1.0.1
-1.0.2 ded997e23e0befd69dc36d3c804fb396a95d058c   # eski v1.0.2
-1.0.3 d647e00ddd07f4285064d81b2b7e4dc3f64795a2   # eski v1.0.3
-1.0.4 600315cf226198e2177cf84fa8c4e008fd51e164   # eski v1.0.4
-1.0.5 45fb2dd5635b37b992485b90640e58af261c6892   # eski v1.1.0
-1.0.6 7ca485558d54662db981844ada4dfae4884f3b12   # eski v1.2.0
-1.0.7 1079bcb03c36db27ea6e22ea979f1df37b8d5f33   # eski v1.3.0
-1.0.8 e79c10bff4b6f07f10e3683e4b2008fec086ac03   # eski v1.3.1
+0.1.0 61b508ba7055cd32d2ccc510c936d2506e26b602   # eski v1.0.0
+0.2.0 778052693e612f10b1b2be1d901a64068ced11ab   # eski v1.0.1
+0.3.0 ded997e23e0befd69dc36d3c804fb396a95d058c   # eski v1.0.2
+0.3.1 d647e00ddd07f4285064d81b2b7e4dc3f64795a2   # eski v1.0.3
+0.3.2 600315cf226198e2177cf84fa8c4e008fd51e164   # eski v1.0.4
+0.4.0 45fb2dd5635b37b992485b90640e58af261c6892   # eski v1.1.0, v1.0.5
+0.5.0 7ca485558d54662db981844ada4dfae4884f3b12   # eski v1.2.0, v1.0.6
+0.6.0 1079bcb03c36db27ea6e22ea979f1df37b8d5f33   # eski v1.3.0, v1.0.7
+0.7.0 e79c10bff4b6f07f10e3683e4b2008fec086ac03   # eski v1.3.1, v1.0.8
+0.8.0 98a09aa9ff662925a546500222e03c535282deb8   # eski v1.0.9
+0.9.0 31e3a75a90732d9f30fa48d03673aa66d0465c2e   # eski v1.1.0
+0.9.1 2fdda399f9c5547f9c5a85369fb066bbaa1b1551   # eski v1.1.1
+0.10.0 ebc59288578383d086757c11c7bf046dd623fd56   # eski v1.1.2
+0.11.0 a2da778e4de444630d5aa206939f5890d97c8f12   # eski v1.1.3
